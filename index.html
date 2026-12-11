@@ -287,6 +287,15 @@
       .m-totals .t.grand{background:var(--navy); border-color:var(--navy)}
       .m-totals .t.grand .k{color:#cfe0ff} .m-totals .t.grand .v{color:var(--gold-2)}
       .member p.note{margin:6px 0 10px; color:var(--ink-soft); font-size:.97rem}
+      .dl-report{
+        font:inherit; font-weight:800; cursor:pointer; width:100%;
+        border-radius:12px; border:2px solid var(--brown-dark); padding:11px 16px; margin:2px 0 12px;
+        background:linear-gradient(180deg,var(--gold-2),var(--gold)); color:var(--brown-dark);
+        box-shadow:0 4px 0 var(--brown-dark);
+        display:flex; align-items:center; justify-content:center; gap:9px; text-align:center;
+      }
+      .dl-report:active{transform:translateY(2px); box-shadow:0 2px 0 var(--brown-dark)}
+      .dl-report svg{flex:0 0 auto}
       details.months summary{
         cursor:pointer; font-weight:800; color:var(--navy); background:var(--surface-2);
         border:1.5px solid var(--gold); border-radius:12px; padding:10px 14px; list-style:none;
@@ -476,7 +485,7 @@
           <span class="no">৪</span>
           <div>
             <h2 class="sec-title">প্রতিটি সদস্যের <span class="accent">আলাদা হিসাব</span></h2>
-            <p class="sec-sub">মোট ১৩ জন সদস্যের (একজন বদলিসহ) নিজের কার্ডে তার মোট জমা, বার্ষিক কিস্তি আর প্রতি মাসের তারিখ ও মাধ্যম দেওয়া আছে। “মাস অনুযায়ী বিবরণ” চাপ দিলে পুরো ১২ মাসের তালিকা খুলবে।</p>
+            <p class="sec-sub">মোট ১৩ জন সদস্যের (একজন বদলিসহ) নিজের কার্ডে তার মোট জমা, বার্ষিক কিস্তি আর প্রতি মাসের তারিখ ও মাধ্যম দেওয়া আছে। “মাস অনুযায়ী বিবরণ” চাপ দিলে পুরো ১২ মাসের তালিকা খুলবে। প্রতিটি কার্ডে নিজের নামের বাটনে চাপ দিলেই সেই সদস্যের পুরো রিপোর্ট ছবি (PNG) আকারে ডাউনলোড হয়ে যাবে।</p>
           </div>
         </div>
         <div class="members" id="memberGrid"></div>
@@ -656,6 +665,14 @@
       var MEMBER_BY_ID = {};
       MEMBERS.forEach(function(m){ MEMBER_BY_ID[m.id] = m; });
 
+      /* বাটনের লেখার জন্য প্রতিটি নামের ষষ্ঠী রূপ */
+      var GEN = {
+        habibur:"হাবিবুর রহমানের", atikur:"আতিকুর রহমানের", ishtiaq:"ইশতিয়াক সরকারের",
+        osama:"ওসামা আল-ওয়াসির", burhan:"বুরহান আহমেদের", kamrul:"কামরুল ইসলামের",
+        mehedi:"মেহেদী হাসানের", shajid:"শাজিদ হাসানের", shohel:"শোহেল মোল্লার",
+        adil:"আদিল হোসাইনের", asif:"আসিফের", shobuj:"সবুজ আহমেদের", bahadur:"মোঃ বাহাদুরের"
+      };
+
       /* প্রতি সদস্যের ১২ মাসের রেকর্ড: {d=তারিখের দিন বা পূর্ণ তারিখ, m=মাধ্যম, r=মন্তব্য, x=বাড়তি নোট} ; null = ওই মাসে সদস্য ছিলেন না */
       var REC = {
         habibur: [
@@ -824,11 +841,197 @@
           annualLine +
           '<div class="t grand"><span class="k">সর্বমোট</span><span class="v">' + fmt(m.total) + " টাকা</span></div></div>" +
           '<p class="note"><b>বার্ষিক কিস্তির তারিখ:</b> ' + m.annualDate + "। " + m.note + "</p>" +
+          '<button type="button" class="dl-report" data-dl="' + m.id + '">' +
+          '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>' +
+          GEN[m.id] + " রিপোর্ট ডাউনলোড করুন</button>" +
           '<details class="months"><summary>মাস অনুযায়ী বিবরণ — তারিখ, মাধ্যম ও মন্তব্য</summary>' +
           '<div class="tbl-wrap"><table><thead><tr><th>মাস</th><th>জমার তারিখ</th><th class="num">পরিমাণ (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>' +
           rows + "</tbody></table></div></details></div></article>";
       }
       document.getElementById("memberGrid").innerHTML = MEMBERS.map(memberCard).join("");
+
+      /* ---------- সদস্য রিপোর্ট ডাউনলোড (PNG ছবি) ---------- */
+      function wrapLines(ctx, text, maxW){
+        var words = String(text).split(" "), lines = [], line = "", i, test;
+        for (i = 0; i < words.length; i++){
+          test = line ? line + " " + words[i] : words[i];
+          if (line && ctx.measureText(test).width > maxW){ lines.push(line); line = words[i]; }
+          else { line = test; }
+        }
+        if (line) lines.push(line);
+        return lines.length ? lines : [""];
+      }
+      function roundRectPath(ctx, x, y, w, h, r){
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function drawReportPNG(m){
+        var S = 2, W = 1000, PAD = 44, TW = W - PAD * 2;
+        var NAVY = "#012058", NAVY2 = "#0a2f7a", GOLD = "#ffbd59", GOLD2 = "#ffde59",
+            GOLDD = "#c8891b", INK = "#12233f", SOFT = "#43536d", LINE = "#d3dcee",
+            SURF2 = "#f4f7fc", GREEN = "#146c3a", RED = "#9c2b1e";
+        var F_HEAD = '"Baloo Da 2","Hind Siliguri",sans-serif';
+        var F_BODY = '"Hind Siliguri",sans-serif';
+        var COL = [148, 182, 108, 172, 302];
+        var COLX = [PAD], ci;
+        for (ci = 0; ci < COL.length; ci++) COLX.push(COLX[ci] + COL[ci]);
+
+        var rows = [];
+        REC[m.id].forEach(function(rec, mi){
+          if (!rec){ rows.push({mo:MONTH_BN[mi] + " ২০২৬", d:"—", amt:"—", meth:"—", rem:"ওই মাসে সদস্য ছিলেন না", unpaid:false}); return; }
+          if (rec.r === "UNPAID"){ rows.push({mo:MONTH_BN[mi] + " ২০২৬", d:"—", amt:"—", meth:"—", rem:"দেওয়া হয়নি", unpaid:true}); return; }
+          rows.push({mo:MONTH_BN[mi] + " ২০২৬", d:dateStr(rec, mi), amt:"৫,০০০", meth:METHODS[rec.m],
+                     rem:REMARKS[rec.r].t + (rec.x ? " — " + rec.x : ""), unpaid:false});
+        });
+        var annualLine = m.annual > 0
+          ? fmt(m.annual) + " টাকা — পরিশোধিত (তারিখ: " + m.annualDate + ")"
+          : "৫০,০০০ টাকা — " + m.annualDate;
+
+        /* লাইন মোড়ানোর মাপের জন্য অস্থায়ী ক্যানভাস */
+        var meas = document.createElement("canvas").getContext("2d");
+        meas.font = "23px " + F_BODY;
+        rows.forEach(function(r){ r.remLines = wrapLines(meas, r.rem, COL[4] - 20); });
+        meas.font = "600 24px " + F_BODY;
+        var noteLines = wrapLines(meas, "নোট: " + m.note, TW - 36);
+
+        var HEADER_H = 322;
+        var tableY = HEADER_H + 176;
+        var headRowH = 48;
+        var rowHs = rows.map(function(r){ return Math.max(46, r.remLines.length * 30 + 18); });
+        var tableH = headRowH + rowHs.reduce(function(a, b){ return a + b; }, 0);
+        var sumY = tableY + tableH + 22, sumH = 138;
+        var noteY = sumY + sumH + 18, noteH = noteLines.length * 34 + 28;
+        var H = noteY + noteH + 118;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = W * S; canvas.height = H * S;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(S, S);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+
+        /* হেডার — নেভি ব্যান্ড, সোনালি ব্যাজ */
+        var hg = ctx.createLinearGradient(0, 0, W, HEADER_H);
+        hg.addColorStop(0, NAVY2); hg.addColorStop(0.55, NAVY); hg.addColorStop(1, "#010d2b");
+        ctx.fillStyle = hg; ctx.fillRect(0, 0, W, HEADER_H);
+        ctx.fillStyle = GOLD; ctx.fillRect(0, HEADER_H, W, 6);
+        var bg = ctx.createLinearGradient(0, 34, 0, 134);
+        bg.addColorStop(0, GOLD2); bg.addColorStop(1, GOLD);
+        ctx.beginPath(); ctx.arc(W / 2, 84, 48, 0, Math.PI * 2);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#ffe9bd"; ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = NAVY; ctx.font = "800 30px " + F_HEAD;
+        ctx.fillText("FSG", W / 2, 86);
+        ctx.textBaseline = "alphabetic";
+        var tg = ctx.createLinearGradient(0, 148, 0, 200);
+        tg.addColorStop(0, "#fff3c4"); tg.addColorStop(0.5, GOLD2); tg.addColorStop(1, GOLD);
+        ctx.fillStyle = tg; ctx.font = "800 54px " + F_HEAD;
+        ctx.fillText("ফ্রেন্ডস সেভিংস ফান্ড", W / 2, 198);
+        ctx.fillStyle = "#cfe0ff"; ctx.font = "700 21px " + F_HEAD;
+        ctx.fillText("FRIENDS SAVING FUND • FSG 2026–27", W / 2, 234);
+        ctx.fillStyle = GOLD2; ctx.font = "700 26px " + F_BODY;
+        ctx.fillText("“Friend's Savings for Bright Future”", W / 2, 268);
+        ctx.fillStyle = "#dbe6ff"; ctx.font = "20px " + F_BODY;
+        ctx.fillText("প্রতিষ্ঠিত: ৫ জানুয়ারি ২০২৬", W / 2, 300);
+
+        /* প্রতিবেদনের শিরোনাম ও সদস্যের নাম */
+        ctx.fillStyle = GREEN; ctx.font = "800 30px " + F_HEAD;
+        ctx.fillText("সদস্য প্রতিবেদন — জানুয়ারি থেকে ডিসেম্বর ২০২৬", W / 2, HEADER_H + 52);
+        ctx.fillStyle = NAVY; ctx.font = "800 42px " + F_HEAD;
+        ctx.fillText(m.bn, W / 2, HEADER_H + 110);
+        ctx.fillStyle = SOFT; ctx.font = "600 22px " + F_BODY;
+        ctx.fillText(m.en + " • " + m.role, W / 2, HEADER_H + 144);
+
+        /* মাসের টেবিল */
+        ctx.textAlign = "left";
+        ctx.fillStyle = NAVY; ctx.fillRect(PAD, tableY, TW, headRowH);
+        ctx.fillStyle = GOLD2; ctx.font = "700 23px " + F_BODY;
+        var heads = ["মাস", "জমার তারিখ", "পরিমাণ (টাকা)", "পেমেন্টের মাধ্যম", "মন্তব্য"];
+        heads.forEach(function(h, i){
+          if (i === 2){ ctx.textAlign = "right"; ctx.fillText(h, COLX[3] - 10, tableY + 32); ctx.textAlign = "left"; }
+          else ctx.fillText(h, COLX[i] + 10, tableY + 32);
+        });
+        var ry = tableY + headRowH;
+        rows.forEach(function(r, ri){
+          var rh = rowHs[ri];
+          if (ri % 2 === 1){ ctx.fillStyle = SURF2; ctx.fillRect(PAD, ry, TW, rh); }
+          ctx.fillStyle = r.unpaid ? RED : INK; ctx.font = "23px " + F_BODY;
+          ctx.fillText(r.mo, COLX[0] + 10, ry + 31);
+          ctx.fillText(r.d, COLX[1] + 10, ry + 31);
+          ctx.textAlign = "right"; ctx.fillText(r.amt, COLX[3] - 10, ry + 31); ctx.textAlign = "left";
+          ctx.fillText(r.meth, COLX[3] + 10, ry + 31);
+          r.remLines.forEach(function(ln, li){ ctx.fillText(ln, COLX[4] + 10, ry + 31 + li * 30); });
+          ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(PAD, ry + rh); ctx.lineTo(PAD + TW, ry + rh); ctx.stroke();
+          ry += rh;
+        });
+        ctx.strokeStyle = LINE; ctx.strokeRect(PAD, tableY, TW, tableH);
+
+        /* সারসংক্ষেপ বাক্স */
+        roundRectPath(ctx, PAD, sumY, TW, sumH, 12);
+        ctx.fillStyle = SURF2; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = NAVY; ctx.stroke();
+        function sumLine(label, value, ly, big){
+          ctx.fillStyle = INK; ctx.font = (big ? "800 30px " : "600 25px ") + F_BODY;
+          ctx.fillText(label, PAD + 20, ly);
+          var lw = ctx.measureText(label).width;
+          ctx.fillStyle = NAVY; ctx.font = (big ? "800 30px " : "700 25px ") + F_BODY;
+          ctx.fillText(value, PAD + 20 + lw + 8, ly);
+        }
+        sumLine("মাসিক জমা মোট:", fmt(m.monthly) + " টাকা", sumY + 42, false);
+        sumLine("বার্ষিক কিস্তি:", annualLine, sumY + 80, false);
+        sumLine("সর্বমোট জমা:", fmt(m.total) + " টাকা", sumY + 122, true);
+
+        /* নোট বাক্স */
+        roundRectPath(ctx, PAD, noteY, TW, noteH, 12);
+        ctx.fillStyle = "#fdf6e0"; ctx.fill();
+        ctx.setLineDash([8, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = GOLDD; ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = INK; ctx.font = "600 24px " + F_BODY;
+        noteLines.forEach(function(ln, li){ ctx.fillText(ln, PAD + 18, noteY + 40 + li * 34); });
+
+        /* ফুটার */
+        ctx.textAlign = "center"; ctx.fillStyle = SOFT; ctx.font = "20px " + F_BODY;
+        ctx.fillText("সব জমা গ্রহণ করেছেন: আদিল হোসাইন • অনুমোদন: হাবিবুর রহমান ও আতিকুর রহমান (সভাপতি)", W / 2, noteY + noteH + 52);
+        ctx.fillText("ফ্রেন্ডস সেভিংস ফান্ড (FSG) — রেকর্ডের সময়কাল: জানুয়ারি – ডিসেম্বর ২০২৬", W / 2, noteY + noteH + 84);
+
+        /* বাইরের সোনালি বর্ডার */
+        roundRectPath(ctx, 10, 10, W - 20, H - 20, 18);
+        ctx.lineWidth = 3; ctx.strokeStyle = GOLDD; ctx.stroke();
+
+        var fname = "FSG-Report-" + m.id + "-2026.png";
+        function save(href, revoke){
+          var a = document.createElement("a");
+          a.href = href; a.download = fname;
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){ document.body.removeChild(a); if (revoke) URL.revokeObjectURL(href); }, 500);
+        }
+        if (canvas.toBlob){
+          canvas.toBlob(function(blob){
+            if (blob) save(URL.createObjectURL(blob), true);
+            else save(canvas.toDataURL("image/png"), false);
+          }, "image/png");
+        } else save(canvas.toDataURL("image/png"), false);
+      }
+      function downloadReport(id){
+        var m = MEMBER_BY_ID[id];
+        if (!m) return;
+        var started = false;
+        function go(){ if (started) return; started = true; drawReportPNG(m); }
+        if (document.fonts && document.fonts.ready){
+          document.fonts.ready.then(go);
+          setTimeout(go, 1500);
+        } else go();
+      }
+      document.getElementById("memberGrid").addEventListener("click", function(e){
+        var btn = e.target.closest ? e.target.closest("[data-dl]") : null;
+        if (btn) downloadReport(btn.getAttribute("data-dl"));
+      });
 
       /* ---------- চিপ বাটন ---------- */
       var mc = document.getElementById("memberChips");
