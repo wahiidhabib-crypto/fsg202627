@@ -1248,8 +1248,22 @@
           if (r === "BACK") return "BACK";
           return "OT";
         }
+        var MON_EN={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+        function normMonth(v){var t=String(v||"").trim();var m=t.match(/^(\d{4})-(\d{2})/);if(m)return m[1]+"-"+m[2];
+          m=t.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\s+(\d{4})/i);
+          if(m)return m[2]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()];
+          m=t.match(/\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+          if(m)return m[2]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()];return t;}
+        function normDate(v){var t=String(v||"").trim();var m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if(m)return m[1]+"-"+m[2]+"-"+m[3];
+          m=t.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s+(\d{4})/i);
+          if(m)return m[3]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()]+"-"+("0"+m[2]).slice(-2);
+          m=t.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+          if(m)return m[3]+"-"+MON_EN[m[2].slice(0,3).toLowerCase()]+"-"+("0"+m[1]).slice(-2);return t;}
         fetch(FSG_API_URL + "?action=data").then(function(r){ return r.json(); }).then(function(d){
           if (!d || !d.ok || !Array.isArray(d.payments) || !Array.isArray(d.annual)) return;
+          d.payments.forEach(function(p){ p.month = normMonth(p.month); p.date = normDate(p.date); });
+          d.annual.forEach(function(a){ a.date = normDate(a.date); });
           LIVE_LOADED = true;
           if (d.notice) document.getElementById("noticeText").textContent = d.notice;
 

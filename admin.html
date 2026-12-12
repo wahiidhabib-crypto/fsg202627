@@ -82,7 +82,21 @@ async function login(){PIN=$("pin").value.trim();
   try{await api({action:"login"});$("loginCard").classList.add("hidden");$("panel").classList.remove("hidden");await load();msg("ঢোকা হয়েছে ✅");}
   catch(e){msg("❌ "+e.message);}}
 async function load(){const r=await fetch(API_URL+"?action=data");const d=await r.json();render(d);}
+const MON_EN={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+function normMonth(v){const t=String(v||"").trim();let m=t.match(/^(\d{4})-(\d{2})/);if(m)return m[1]+"-"+m[2];
+ m=t.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\s+(\d{4})/i);
+ if(m)return m[2]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()];
+ m=t.match(/\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+ if(m)return m[2]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()];return t;}
+function normDate(v){const t=String(v||"").trim();let m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(m)return m[1]+"-"+m[2]+"-"+m[3];
+ m=t.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s+(\d{4})/i);
+ if(m)return m[3]+"-"+MON_EN[m[1].slice(0,3).toLowerCase()]+"-"+("0"+m[2]).slice(-2);
+ m=t.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+ if(m)return m[3]+"-"+MON_EN[m[2].slice(0,3).toLowerCase()]+"-"+("0"+m[1]).slice(-2);return t;}
 function render(d){
+  (d.payments||[]).forEach(p=>{p.month=normMonth(p.month);p.date=normDate(p.date);});
+  (d.annual||[]).forEach(a=>{a.date=normDate(a.date);});
   $("notice").value=d.notice||"";
   const curMonth=$("pMonth").value||today.slice(0,7);
   let live=0,ann=0;const per={},perA={},paidCur={};
