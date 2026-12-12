@@ -1,0 +1,83 @@
+// FSG Data backend — Google Apps Script
+// setup() একবার Run করুন, তারপর Deploy > Web app (Execute as: Me, Access: Anyone)
+// PIN বদলাতে: Project Settings > Script Properties > OWNER_PIN
+var MEMBERS=["habibur","atikur","osama","burhan","kamrul","mehedi","shajid","shohel","adil","asif","shobuj","bahadur"];
+var SEED_PAYMENTS=[ // December 2026, 9 payers (3 unpaid: habibur, mehedi, asif)
+ ["atikur","2026-12",5000,"2026-12-03","Cash","ON TIME"],
+ ["osama","2026-12",5000,"2026-12-03","Cash","ON TIME"],
+ ["burhan","2026-12",5000,"2026-12-05","Cash","ON TIME"],
+ ["kamrul","2026-12",5000,"2026-12-01","Bank","ON TIME"],
+ ["shajid","2026-12",5000,"2026-12-02","Bkash","ON TIME"],
+ ["shohel","2026-12",5000,"2026-12-03","Cash","ON TIME"],
+ ["adil","2026-12",5000,"2026-12-07","Cash","AVERAGE"],
+ ["shobuj","2026-12",5000,"2026-12-05","Cash","ON TIME"],
+ ["bahadur","2026-12",5000,"2026-12-01","Bank","ON TIME"]];
+var SEED_ANNUAL=[ // 11 paid, mehedi unpaid
+ ["burhan",50000,"2026-11-01"],["habibur",50000,"2026-11-05"],["shajid",50000,"2026-11-05"],
+ ["atikur",50000,"2026-11-06"],["adil",50000,"2026-11-10"],["asif",50000,"2026-11-10"],
+ ["shobuj",50000,"2026-11-18"],["bahadur",50000,"2026-11-26"],["kamrul",50000,"2026-12-01"],
+ ["osama",50000,"2026-12-03"],["shohel",50000,"2026-12-03"]];
+var DEFAULT_NOTICE="ডিসেম্বর ২০২৬ পর্যন্ত সব হিসাব হালনাগাদ করা হয়েছে। ডিসেম্বরে যাদের জমা বাকি আছে, অনুগ্রহ করে দ্রুত আদিলের কাছে জমা দিন। জানুয়ারি ২০২৭-এর মাসিক জমা ৫ তারিখের মধ্যে দেওয়ার অনুরোধ রইল।";
+
+function ss_(){var id=PropertiesService.getScriptProperties().getProperty("SHEET_ID");
+ if(id){try{return SpreadsheetApp.openById(id);}catch(e){}}
+ var s=SpreadsheetApp.create("FSG Data");
+ PropertiesService.getScriptProperties().setProperty("SHEET_ID",s.getId());return s;}
+function sheet_(name,headers){var ss=ss_(),sh=ss.getSheetByName(name);
+ if(!sh){sh=ss.insertSheet(name);sh.appendRow(headers);}
+ else if(sh.getLastRow()===0){sh.appendRow(headers);} return sh;}
+function ensure_(){
+ sheet_("Payments",["id","member","month","amount","date","method","remark"]);
+ sheet_("Annual",["id","member","amount","date"]);
+ sheet_("Notices",["id","text","updated"]);
+ sheet_("Settings",["key","value"]);
+ var ss=ss_(),d=ss.getSheetByName("Sheet1");if(d&&ss.getSheets().length>1)ss.deleteSheet(d);}
+function setup(){ensure_();var p=sheet_("Payments",[]);
+ if(p.getLastRow()<=1)SEED_PAYMENTS.forEach(function(r){p.appendRow([Utilities.getUuid()].concat(r));});
+ var a=sheet_("Annual",[]);
+ if(a.getLastRow()<=1)SEED_ANNUAL.forEach(function(r){a.appendRow([Utilities.getUuid()].concat(r));});
+ var n=sheet_("Notices",[]);
+ if(n.getLastRow()<=1)n.appendRow([Utilities.getUuid(),DEFAULT_NOTICE,new Date()]);
+ return "FSG Data ready: "+ss_().getUrl();}
+function pin_(){return PropertiesService.getScriptProperties().getProperty("OWNER_PIN")||"252525";}
+function checkPin_(pin){return String(pin||"")===String(pin_());}
+function fmtDate_(v){if(v instanceof Date)return Utilities.formatDate(v,"Asia/Dhaka","yyyy-MM-dd");return String(v||"");}
+function rows_(name){var sh=sheet_(name,[]),vals=sh.getDataRange().getValues(),out=[];
+ for(var i=1;i<vals.length;i++){var o={_row:i+1};vals[0].forEach(function(h,j){o[h]=vals[i][j];});out.push(o);}return out;}
+function data_(){ensure_();
+ var payments=rows_("Payments").map(function(r){return{id:String(r.id),member:String(r.member),month:String(r.month),amount:Number(r.amount)||0,date:fmtDate_(r.date),method:String(r.method||""),remark:String(r.remark||"")};});
+ var annual=rows_("Annual").map(function(r){return{id:String(r.id),member:String(r.member),amount:Number(r.amount)||0,date:fmtDate_(r.date)};});
+ var notices=rows_("Notices");var notice=notices.length?String(notices[notices.length-1].text||""):"";
+ return{ok:true,payments:payments,annual:annual,notice:notice};}
+function json_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function doGet(e){try{if(e&&e.parameter&&e.parameter.action==="data")return json_(data_());
+ return json_({ok:true,service:"FSG Data"});}catch(err){return json_({ok:false,message:String(err)});}}
+function doPost(e){try{ensure_();var b=JSON.parse(e.postData.contents||"{}");
+ if(!checkPin_(b.pin))return json_({ok:false,message:"PIN ঠিক নয়"});
+ var lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  if(b.action==="login")return json_({ok:true});
+  if(b.action==="addPayment"){
+   if(MEMBERS.indexOf(b.member)<0)return json_({ok:false,message:"সদস্য ঠিক নয়"});
+   if(!/^\d{4}-\d{2}$/.test(b.month||""))return json_({ok:false,message:"মাস ঠিক নয় (YYYY-MM)"});
+   var amt=Number(b.amount);if(!(amt>0))return json_({ok:false,message:"টাকার পরিমাণ ঠিক নয়"});
+   if(!b.date)return json_({ok:false,message:"তারিখ দিন"});
+   var dup=rows_("Payments").some(function(r){return String(r.member)===b.member&&String(r.month)===b.month;});
+   if(dup)return json_({ok:false,message:"এই সদস্যের এই মাসের জমা আগেই আছে"});
+   sheet_("Payments",[]).appendRow([Utilities.getUuid(),b.member,b.month,amt,b.date,b.method||"Cash",b.remark||""]);
+   return json_(data_());}
+  if(b.action==="deletePayment"||b.action==="deleteAnnual"){
+   var sh=sheet_(b.action==="deletePayment"?"Payments":"Annual",[]);
+   var vals=sh.getDataRange().getValues();
+   for(var i=1;i<vals.length;i++)if(String(vals[i][0])===String(b.id)){sh.deleteRow(i+1);return json_(data_());}
+   return json_({ok:false,message:"পাওয়া যায়নি"});}
+  if(b.action==="addAnnual"){
+   if(MEMBERS.indexOf(b.member)<0)return json_({ok:false,message:"সদস্য ঠিক নয়"});
+   var a2=Number(b.amount)||50000;if(!b.date)return json_({ok:false,message:"তারিখ দিন"});
+   sheet_("Annual",[]).appendRow([Utilities.getUuid(),b.member,a2,b.date]);return json_(data_());}
+  if(b.action==="setNotice"){
+   if(!String(b.text||"").trim())return json_({ok:false,message:"নোটিস খালি"});
+   sheet_("Notices",[]).appendRow([Utilities.getUuid(),String(b.text).trim(),new Date()]);return json_(data_());}
+  return json_({ok:false,message:"Unknown action"});
+ }finally{lock.releaseLock();}
+}catch(err){return json_({ok:false,message:String(err)});}}
