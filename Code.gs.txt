@@ -25,15 +25,19 @@ function ss_(){var id=PropertiesService.getScriptProperties().getProperty("SHEET
  PropertiesService.getScriptProperties().setProperty("SHEET_ID",s.getId());return s;}
 function sheet_(name,headers){var ss=ss_(),sh=ss.getSheetByName(name);
  if(!sh){sh=ss.insertSheet(name);sh.appendRow(headers);}
- else if(sh.getLastRow()===0){sh.appendRow(headers);} return sh;}
+ else if(sh.getLastRow()===0){sh.appendRow(headers);}
+ else if(headers&&headers.length){/* পুরনো sheet-এ নতুন column (যেমন penalty) না থাকলে শেষে যোগ — পুরনো data অক্ষত */
+  var cur=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),1)).getValues()[0].map(String);
+  headers.forEach(function(h){if(cur.indexOf(h)<0){sh.getRange(1,cur.length+1).setValue(h);cur.push(h);}});}
+ return sh;}
 function ensure_(){
- sheet_("Payments",["id","member","month","amount","date","method","remark"]);
+ sheet_("Payments",["id","member","month","amount","date","method","remark","penalty"]);
  sheet_("Annual",["id","member","amount","date"]);
  sheet_("Notices",["id","text","updated"]);
  sheet_("Settings",["key","value"]);
  var ss=ss_(),d=ss.getSheetByName("Sheet1");if(d&&ss.getSheets().length>1)ss.deleteSheet(d);}
 function setup(){ensure_();var p=sheet_("Payments",[]);
- if(p.getLastRow()<=1)SEED_PAYMENTS.forEach(function(r){appendTextRow_(p,[Utilities.getUuid()].concat(r),[3,5]);});
+ if(p.getLastRow()<=1)SEED_PAYMENTS.forEach(function(r){appendTextRow_(p,[Utilities.getUuid()].concat(r).concat([0]),[3,5]);});
  var a=sheet_("Annual",[]);
  if(a.getLastRow()<=1)SEED_ANNUAL.forEach(function(r){appendTextRow_(a,[Utilities.getUuid()].concat(r),[4]);});
  var n=sheet_("Notices",[]);
@@ -52,7 +56,7 @@ function appendTextRow_(sh,row,textCols){sh.appendRow(row);var r=sh.getLastRow()
 function rows_(name){var sh=sheet_(name,[]),vals=sh.getDataRange().getValues(),out=[];
  for(var i=1;i<vals.length;i++){var o={_row:i+1};vals[0].forEach(function(h,j){o[h]=vals[i][j];});out.push(o);}return out;}
 function data_(){ensure_();
- var payments=rows_("Payments").map(function(r){return{id:String(r.id),member:String(r.member),month:fmtMonth_(r.month),amount:Number(r.amount)||0,date:fmtDate_(r.date),method:String(r.method||""),remark:String(r.remark||"")};});
+ var payments=rows_("Payments").map(function(r){return{id:String(r.id),member:String(r.member),month:fmtMonth_(r.month),amount:Number(r.amount)||0,date:fmtDate_(r.date),method:String(r.method||""),remark:String(r.remark||""),penalty:Number(r.penalty)||0};});
  var annual=rows_("Annual").map(function(r){return{id:String(r.id),member:String(r.member),amount:Number(r.amount)||0,date:fmtDate_(r.date)};});
  var notices=rows_("Notices");var notice=notices.length?String(notices[notices.length-1].text||""):"";
  return{ok:true,payments:payments,annual:annual,notice:notice};}
@@ -68,10 +72,11 @@ function doPost(e){try{ensure_();var b=JSON.parse(e.postData.contents||"{}");
    if(MEMBERS.indexOf(b.member)<0)return json_({ok:false,message:"সদস্য ঠিক নয়"});
    if(!/^\d{4}-\d{2}$/.test(b.month||""))return json_({ok:false,message:"মাস ঠিক নয় (YYYY-MM)"});
    var amt=Number(b.amount);if(!(amt>0))return json_({ok:false,message:"টাকার পরিমাণ ঠিক নয়"});
+   var pen=Number(b.penalty||0);if(!(pen>=0))return json_({ok:false,message:"জরিমানার পরিমাণ ঠিক নয়"});
    if(!b.date)return json_({ok:false,message:"তারিখ দিন"});
    var dup=rows_("Payments").some(function(r){return String(r.member)===b.member&&fmtMonth_(r.month)===b.month;});
    if(dup)return json_({ok:false,message:"এই সদস্যের এই মাসের জমা আগেই আছে"});
-   appendTextRow_(sheet_("Payments",[]),[Utilities.getUuid(),b.member,b.month,amt,b.date,b.method||"Cash",b.remark||""],[3,5]);
+   appendTextRow_(sheet_("Payments",[]),[Utilities.getUuid(),b.member,b.month,amt,b.date,b.method||"Cash",b.remark||"",pen],[3,5]);
    return json_(data_());}
   if(b.action==="deletePayment"||b.action==="deleteAnnual"){
    var sh=sheet_(b.action==="deletePayment"?"Payments":"Annual",[]);

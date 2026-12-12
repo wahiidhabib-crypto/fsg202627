@@ -425,7 +425,7 @@
           <span class="no">১</span>
           <div>
             <h2 class="sec-title">২০২৬ সালের <span class="accent">মোট হিসাব</span></h2>
-            <p class="sec-sub">জানুয়ারি – ডিসেম্বর ২০২৬ • মাসিক জমা প্রতি সদস্য ৫,০০০ টাকা • বার্ষিক কিস্তি ৫০,০০০ টাকা • জরিমানা (Penalty) সব মাসে ০</p>
+            <p class="sec-sub" id="summarySub">জানুয়ারি – ডিসেম্বর ২০২৬ • মাসিক জমা প্রতি সদস্য ৫,০০০ টাকা • বার্ষিক কিস্তি ৫০,০০০ টাকা • জরিমানা (Penalty) সব মাসে ০</p>
           </div>
         </div>
         <div class="stats">
@@ -834,11 +834,12 @@
       function recCells(rec, mi){
         if (!rec) return "";
         if (rec.r === "UNPAID"){
-          return '<td data-l="তারিখ">—</td><td class="num" data-l="পরিমাণ (টাকা)">—</td><td data-l="মাধ্যম">—</td><td data-l="মন্তব্য">' + remarkChip(rec) + "</td>";
+          return '<td data-l="তারিখ">—</td><td class="num" data-l="পরিমাণ (টাকা)">—</td><td class="num" data-l="জরিমানা (টাকা)">—</td><td data-l="মাধ্যম">—</td><td data-l="মন্তব্য">' + remarkChip(rec) + "</td>";
         }
         var extra = rec.x ? '<span class="extra-note">' + rec.x + "</span>" : "";
         return '<td data-l="তারিখ">' + dateStr(rec, mi) + extra + '</td>' +
                '<td class="num" data-l="পরিমাণ (টাকা)">' + fmt(rec.amt || 5000) + '</td>' +
+               '<td class="num" data-l="জরিমানা (টাকা)">' + fmt(rec.pen || 0) + '</td>' +
                '<td data-l="মাধ্যম">' + (METHODS[rec.m] || rec.m || "—") + "</td>" +
                '<td data-l="মন্তব্য">' + remarkChip(rec) + "</td>";
       }
@@ -855,9 +856,10 @@
         currentMonth = mi; currentView = {type:"month", mi:mi};
         var M = MONTHS[mi], html = "";
         html += "<h3>" + MONTH_BN[mi] + " ২০২৬ — সবার জমার বিবরণ</h3>";
-        html += '<p class="total-line">এই মাসে মোট সংগ্রহ: ' + fmt(M.total) + " টাকা • জরিমানা: ০ • গ্রহণ করেছেন: আদিল হোসাইন • অনুমোদন: হাবিব ও আতিক</p>";
+        var penTotal = M.members.reduce(function(t,id){ var r = REC[id][mi]; return t + ((r && r.pen) || 0); }, 0);
+        html += '<p class="total-line">এই মাসে মোট সংগ্রহ: ' + fmt(M.total) + " টাকা • জরিমানা মোট: " + fmt(penTotal) + " টাকা (আলাদা) • গ্রহণ করেছেন: আদিল হোসাইন • অনুমোদন: হাবিব ও আতিক</p>";
         M.notes.forEach(function(n){ html += '<p class="note-line">' + n + "</p>"; });
-        html += "<table><thead><tr><th>সদস্য</th><th>জমার তারিখ</th><th class=\"num\">পরিমাণ (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>";
+        html += "<table><thead><tr><th>সদস্য</th><th>জমার তারিখ</th><th class=\"num\">পরিমাণ (টাকা)</th><th class=\"num\">জরিমানা (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>";
         M.members.forEach(function(id){
           var rec = REC[id][mi], m = MEMBER_BY_ID[id];
           var cls = (rec && rec.r === "UNPAID") ? ' class="unpaid"' : "";
@@ -878,8 +880,9 @@
           .map(function(id){ return MEMBER_BY_ID[id].bn; });
         var html = "<h3>" + monthKeyLabel(key) + " — সবার জমার বিবরণ</h3>";
         html += '<p class="total-line">এই মাসে মোট সংগ্রহ: ' + fmt(data.total) + " টাকা • জমা দিয়েছেন: " + bnNum(paidIds.length) + " জন" +
-          (unpaid.length ? " • বাকি: " + unpaid.join(", ") : " • সবার জমা সম্পূর্ণ") + "</p>";
-        html += "<table><thead><tr><th>সদস্য</th><th>জমার তারিখ</th><th class=\"num\">পরিমাণ (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>";
+          (unpaid.length ? " • বাকি: " + unpaid.join(", ") : " • সবার জমা সম্পূর্ণ") +
+          " • জরিমানা মোট: " + fmt(data.penaltyTotal || 0) + " টাকা (আলাদা)</p>";
+        html += "<table><thead><tr><th>সদস্য</th><th>জমার তারিখ</th><th class=\"num\">পরিমাণ (টাকা)</th><th class=\"num\">জরিমানা (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>";
         var mi = parseInt(key.slice(5,7),10) - 1;
         NOV12.forEach(function(id){
           var rec = data.paid[id] || {r:"UNPAID"};
@@ -944,7 +947,7 @@
           '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>' +
           GEN[m.id] + " রিপোর্ট ডাউনলোড করুন</button>" +
           '<details class="months"><summary>মাস অনুযায়ী বিবরণ — তারিখ, মাধ্যম ও মন্তব্য</summary>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>মাস</th><th>জমার তারিখ</th><th class="num">পরিমাণ (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>মাস</th><th>জমার তারিখ</th><th class="num">পরিমাণ (টাকা)</th><th class="num">জরিমানা (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>' +
           rows + "</tbody></table></div></details></div></article>";
       }
       document.getElementById("memberGrid").innerHTML = MEMBERS.map(memberCard).join("");
@@ -1174,7 +1177,8 @@
         }
         var paid = rows.filter(function(r){ return r.rec && r.rec.r !== "UNPAID"; });
         var unpaid = rows.filter(function(r){ return !r.rec || r.rec.r === "UNPAID"; });
-        return {key:key, mi:mi, label:monthKeyLabel(key), rows:rows, total:total,
+        var penaltyTotal = rows.reduce(function(t,r){ return t + ((r.rec && r.rec.pen) || 0); }, 0);
+        return {key:key, mi:mi, label:monthKeyLabel(key), rows:rows, total:total, penaltyTotal:penaltyTotal,
                 notes:notes, paidCount:paid.length,
                 unpaidNames:unpaid.map(function(r){ return MEMBER_BY_ID[r.id].bn; })};
       }
@@ -1186,24 +1190,24 @@
             SURF2 = "#f4f7fc", GREEN = "#146c3a", RED = "#9c2b1e";
         var F_HEAD = '"Baloo Da 2","Hind Siliguri",sans-serif';
         var F_BODY = '"Hind Siliguri",sans-serif';
-        var COL = [212, 178, 118, 172, 232];
+        var COL = [196, 164, 104, 104, 152, 192];
         var COLX = [PAD], ci;
         for (ci = 0; ci < COL.length; ci++) COLX.push(COLX[ci] + COL[ci]);
 
         var rows = D.rows.map(function(r){
           var m = MEMBER_BY_ID[r.id], rec = r.rec;
           if (!rec || rec.r === "UNPAID")
-            return {name:m.bn, d:"—", amt:"—", meth:"—", rem:"দেওয়া হয়নি (বাকি)", unpaid:true};
-          return {name:m.bn, d:dateStr(rec, D.mi), amt:fmt(rec.amt || 5000),
+            return {name:m.bn, d:"—", amt:"—", pen:"—", meth:"—", rem:"দেওয়া হয়নি (বাকি)", unpaid:true};
+          return {name:m.bn, d:dateStr(rec, D.mi), amt:fmt(rec.amt || 5000), pen:fmt(rec.pen || 0),
                   meth:(METHODS[rec.m] || rec.m || "—"),
                   rem:REMARKS[rec.r].t + (rec.x ? " — " + rec.x : ""), unpaid:false};
         });
         var summary = "মোট সংগ্রহ: " + fmt(D.total) + " টাকা • জমা দিয়েছেন: " + bnNum(D.paidCount) +
           " জন" + (D.unpaidNames.length ? " • বাকি: " + D.unpaidNames.join(", ") : " • সবার জমা সম্পূর্ণ") +
-          " • জরিমানা: ০";
+          " • জরিমানা মোট: " + fmt(D.penaltyTotal) + " টাকা (আলাদা)";
         var meas = document.createElement("canvas").getContext("2d");
         meas.font = "23px " + F_BODY;
-        rows.forEach(function(r){ r.remLines = wrapLines(meas, r.rem, COL[4] - 20); });
+        rows.forEach(function(r){ r.remLines = wrapLines(meas, r.rem, COL[5] - 20); });
         meas.font = "700 25px " + F_BODY;
         var sumLines = wrapLines(meas, summary, TW - 40);
         meas.font = "600 23px " + F_BODY;
@@ -1216,7 +1220,7 @@
         var tableY = sumY + sumH + 24, headRowH = 48;
         var rowHs = rows.map(function(r){ return Math.max(46, r.remLines.length * 30 + 18); });
         var tableH = headRowH + rowHs.reduce(function(a,b){ return a + b; }, 0);
-        var totalY = tableY + tableH + 22, totalH = 76;
+        var totalY = tableY + tableH + 22, totalH = 118;
         var noteY = totalY + totalH + 18, noteH = noteLines.length * 33 + 28;
         var H = noteY + noteH + 118;
 
@@ -1263,9 +1267,9 @@
 
         ctx.fillStyle = NAVY; ctx.fillRect(PAD, tableY, TW, headRowH);
         ctx.fillStyle = GOLD2; ctx.font = "700 23px " + F_BODY;
-        var heads = ["সদস্য", "জমার তারিখ", "পরিমাণ (টাকা)", "পেমেন্টের মাধ্যম", "মন্তব্য"];
+        var heads = ["সদস্য", "জমার তারিখ", "পরিমাণ (টাকা)", "জরিমানা (টাকা)", "পেমেন্টের মাধ্যম", "মন্তব্য"];
         heads.forEach(function(h, i){
-          if (i === 2){ ctx.textAlign = "right"; ctx.fillText(h, COLX[3] - 10, tableY + 32); ctx.textAlign = "left"; }
+          if (i === 2 || i === 3){ ctx.textAlign = "right"; ctx.fillText(h, COLX[i + 1] - 10, tableY + 32); ctx.textAlign = "left"; }
           else ctx.fillText(h, COLX[i] + 10, tableY + 32);
         });
         var ry = tableY + headRowH;
@@ -1276,9 +1280,10 @@
           ctx.fillStyle = r.unpaid ? RED : INK; ctx.font = (r.unpaid ? "700 " : "") + "23px " + F_BODY;
           ctx.fillText(r.name, COLX[0] + 10, ry + 31);
           ctx.fillText(r.d, COLX[1] + 10, ry + 31);
-          ctx.textAlign = "right"; ctx.fillText(r.amt, COLX[3] - 10, ry + 31); ctx.textAlign = "left";
-          ctx.fillText(r.meth, COLX[3] + 10, ry + 31);
-          r.remLines.forEach(function(ln, li){ ctx.fillText(ln, COLX[4] + 10, ry + 31 + li * 30); });
+          ctx.textAlign = "right"; ctx.fillText(r.amt, COLX[3] - 10, ry + 31);
+          ctx.fillText(r.pen, COLX[4] - 10, ry + 31); ctx.textAlign = "left";
+          ctx.fillText(r.meth, COLX[4] + 10, ry + 31);
+          r.remLines.forEach(function(ln, li){ ctx.fillText(ln, COLX[5] + 10, ry + 31 + li * 30); });
           ctx.strokeStyle = LINE; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(PAD, ry + rh); ctx.lineTo(PAD + TW, ry + rh); ctx.stroke();
           ry += rh;
@@ -1289,7 +1294,9 @@
         ctx.fillStyle = "#fdf6e0"; ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = GOLDD; ctx.stroke();
         ctx.fillStyle = NAVY; ctx.font = "800 30px " + F_BODY;
-        ctx.fillText(D.label + " — মোট সংগ্রহ: " + fmt(D.total) + " টাকা", PAD + 20, totalY + 50);
+        ctx.fillText(D.label + " — মোট সংগ্রহ: " + fmt(D.total) + " টাকা", PAD + 20, totalY + 48);
+        ctx.font = "700 25px " + F_BODY;
+        ctx.fillText("জরিমানা মোট: " + fmt(D.penaltyTotal) + " টাকা (মূল সংগ্রহ থেকে আলাদা)", PAD + 20, totalY + 90);
 
         roundRectPath(ctx, PAD, noteY, TW, noteH, 12);
         ctx.fillStyle = "#fdf6e0"; ctx.fill();
@@ -1478,7 +1485,7 @@
           if (d.notice) document.getElementById("noticeText").textContent = d.notice;
 
           /* --- মাসিক জমা: ডিসেম্বর ২০২৬ + তার পরের সব মাস --- */
-          var liveMonthly = 0, decTotal = 0, perMember = {}, decPaid = {};
+          var liveMonthly = 0, decTotal = 0, decPenalty = 0, totalPenalty = 0, perMember = {}, decPaid = {};
           LIVE_EXTRA = []; LIVE_MONTH_DATA = {};
           var extraByKeyMember = {};
           d.payments.forEach(function(p){
@@ -1487,21 +1494,22 @@
             var amt = Number(p.amount) || 0;
             liveMonthly += amt;
             perMember[p.member] = (perMember[p.member] || 0) + amt;
+            var pen = Number(p.penalty) || 0; totalPenalty += pen;
             var rec = {d: bnDate(p.date), m: METHODS[p.method] ? p.method : (p.method || "Cash"),
-                       r: remarkCode(p.remark), amt: amt};
+                       r: remarkCode(p.remark), amt: amt, pen: pen};
             if (key === "2026-12"){
-              decTotal += amt;
+              decTotal += amt; decPenalty += pen;
               if (decPaid[p.member]){ /* একই মাসে একাধিক entry থাকলে যোগ */
-                decPaid[p.member].amt += amt; decPaid[p.member].d = rec.d;
+                decPaid[p.member].amt += amt; decPaid[p.member].pen = (decPaid[p.member].pen || 0) + pen; decPaid[p.member].d = rec.d;
                 decPaid[p.member].m = rec.m; decPaid[p.member].r = rec.r;
               } else decPaid[p.member] = rec;
               REC[p.member][11] = decPaid[p.member];
             } else {
-              if (!LIVE_MONTH_DATA[key]) LIVE_MONTH_DATA[key] = {total:0, paid:{}};
-              LIVE_MONTH_DATA[key].total += amt;
+              if (!LIVE_MONTH_DATA[key]) LIVE_MONTH_DATA[key] = {total:0, penaltyTotal:0, paid:{}};
+              LIVE_MONTH_DATA[key].total += amt; LIVE_MONTH_DATA[key].penaltyTotal += pen;
               var km = key + "|" + p.member;
               if (extraByKeyMember[km]){
-                extraByKeyMember[km].rec.amt += amt;
+                extraByKeyMember[km].rec.amt += amt; extraByKeyMember[km].rec.pen = (extraByKeyMember[km].rec.pen || 0) + pen;
                 extraByKeyMember[km].rec.d = rec.d;
                 extraByKeyMember[km].rec.m = rec.m;
                 extraByKeyMember[km].rec.r = rec.r;
@@ -1513,7 +1521,7 @@
             }
           });
           NOV12.forEach(function(id){ if (!decPaid[id]) REC[id][11] = {r:"UNPAID"}; });
-          MONTHS[11].total = decTotal;
+          MONTHS[11].total = decTotal; MONTHS[11].penaltyTotal = decPenalty;
           var unpaidDec = NOV12.filter(function(id){ return !decPaid[id]; })
             .map(function(id){ return MEMBER_BY_ID[id].bn; });
           MONTHS[11].notes = ["ডিসেম্বরে " + bnNum(Object.keys(decPaid).length) + " জন সদস্য জমা দিয়েছেন।" +
@@ -1607,7 +1615,11 @@
                               : " সবার ডিসেম্বরের জমা সম্পূর্ণ।") +
             (unpaidAnnual.length ? " বার্ষিক কিস্তি বাকি: " + unpaidAnnual.join(", ") + "।"
                                   : " সবার বার্ষিক কিস্তি সম্পূর্ণ।") +
-            " পুরো বছরে কারো কোনো জরিমানা (Penalty) হয়নি — সব মাসে জরিমানা ০।";
+            (totalPenalty > 0 ? " জরিমানা মোট: " + fmt(totalPenalty) + " টাকা (মূল সংগ্রহ থেকে আলাদা)।"
+                               : " পুরো বছরে কারো কোনো জরিমানা (Penalty) হয়নি — সব মাসে জরিমানা ০।");
+          var subEl = document.getElementById("summarySub");
+          if (subEl && totalPenalty > 0) subEl.textContent =
+            "জানুয়ারি – ডিসেম্বর ২০২৬ • মাসিক জমা প্রতি সদস্য ৫,০০০ টাকা • বার্ষিক কিস্তি ৫০,০০০ টাকা • জরিমানা মোট: " + fmt(totalPenalty) + " টাকা (আলাদা)";
           document.getElementById("posterLiveTotal").textContent =
             "সর্বশেষ হিসাব (" + monthKeyLabel(latestKey) + " পর্যন্ত): মোট সংগ্রহ " + fmt(tracker) +
             " টাকা • লাভসহ ব্যালেন্স " + fmtDec(balance.toFixed(2)) + " টাকা।";
