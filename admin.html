@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FSG ডাটা প্যানেল</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#012058;color:#fff}
+.wrap{max-width:560px;margin:auto;padding:16px}
+h1{font-size:22px;color:#ffde59}h2{font-size:17px;color:#ffde59;margin:22px 0 8px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,222,89,.4);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:13px;margin:10px 0 4px;color:#ffe9a8}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #889;font-size:16px}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:10px;background:#ffbd59;color:#012058;font-size:16px;font-weight:700}
+button.del{width:auto;padding:6px 12px;margin:0;background:#c0392b;color:#fff;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:14px}
+#msg{white-space:pre-wrap;background:rgba(0,0,0,.3);padding:10px;border-radius:10px;display:none}
+.hidden{display:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:rgba(255,255,255,.08);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffde59}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.member{margin:0;text-align:left;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,222,89,.45);font-weight:400;font-size:14px;line-height:1.5}
+button.member b{color:#ffde59;font-size:15px}
+.paid{color:#7ee787}.unpaid{color:#ff9c9c}
+</style></head><body><div class="wrap">
+<h1>FSG ডাটা প্যানেল</h1>
+<p>এখানে জমা দিলেই FSG website-এ নিজে নিজে update হয়ে যাবে।</p>
+<div id="msg"></div>
+
+<div class="card" id="loginCard">
+<label>গোপন PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="PIN দিন">
+<button onclick="login()">ঢুকুন</button>
+</div>
+
+<div id="panel" class="hidden">
+<div class="card"><h2>মোট হিসাব (নিজে নিজে হিসাব হয়)</h2><div class="stats" id="stats"></div></div>
+<div class="card"><h2>সদস্যরা — নামে চাপ দিলে জমা বসবে</h2><div class="mgrid" id="memberGrid"></div></div>
+<div class="card" id="payCard"><h2>মাসিক জমা যোগ করুন</h2>
+<label>সদস্য</label><select id="pMember"></select>
+<label>মাস</label><input id="pMonth" type="month">
+<label>টাকা</label><input id="pAmount" type="number" value="5000">
+<label>জমার তারিখ</label><input id="pDate" type="date">
+<label>মাধ্যম</label><select id="pMethod"><option>Cash</option><option>Bkash</option><option>Bank</option><option>Nagad</option></select>
+<label>মন্তব্য (ঐচ্ছিক)</label><input id="pRemark" placeholder="যেমন: ON TIME">
+<button onclick="addPayment()">জমা submit করুন</button></div>
+
+<div class="card"><h2>বার্ষিক কিস্তি যোগ করুন</h2>
+<label>সদস্য</label><select id="aMember"></select>
+<label>টাকা</label><input id="aAmount" type="number" value="50000">
+<label>তারিখ</label><input id="aDate" type="date">
+<button onclick="addAnnual()">বার্ষিক কিস্তি submit করুন</button></div>
+
+<div class="card"><h2>নোটিস বদলান</h2>
+<textarea id="notice" rows="4"></textarea>
+<button onclick="setNotice()">নোটিস প্রকাশ করুন</button></div>
+
+<div class="card"><h2>সব মাসিক জমা (নতুন আগে)</h2><div id="payList"></div></div>
+<div class="card"><h2>সব বার্ষিক কিস্তি</h2><div id="annList"></div></div>
+<button onclick="location.reload()">বের হোন</button>
+</div></div>
+
+<script>
+"use strict";
+const API_URL = "https://script.google.com/macros/s/AKfycbzSRf1YH2NEdsXFHP4cKbIbSepf3a66i4jC6nFRbTQA6yqp38RfeD21pUUCcX_NXrqxKg/exec";
+const MEMBERS=[["habibur","হাবিবুর রহমান"],["atikur","আতিকুর রহমান"],["osama","ওসামা আল-ওয়াসি"],["burhan","বুরহান আহমেদ"],["kamrul","কামরুল ইসলাম"],["mehedi","মেহেদী হাসান"],["shajid","শাজিদ হাসান"],["shohel","শোহেল মোল্লা"],["adil","আদিল হোসাইন"],["asif","আসিফ"],["shobuj","সবুজ আহমেদ"],["bahadur","মোঃ বাহাদুর"]];
+const NAME={};MEMBERS.forEach(m=>NAME[m[0]]=m[1]);
+let PIN="";
+const BASE={habibur:55000,atikur:55000,osama:5000,burhan:55000,kamrul:55000,mehedi:50000,shajid:55000,shohel:55000,adil:55000,asif:55000,shobuj:55000,bahadur:55000};
+const BASE_TOTAL=655000,PROFIT=13769.99;
+function tk(n){return "৳"+Number(n).toLocaleString("en-IN");}
+function pickMember(id){$("pMember").value=id;$("aMember").value=id;$("payCard").scrollIntoView({behavior:"smooth"});msg(NAME[id]+" বাছা হয়েছে — মাস, টাকা, তারিখ দেখে submit করুন।");}
+const $=id=>document.getElementById(id);
+function msg(t){$("msg").style.display="block";$("msg").textContent=t;}
+["pMember","aMember"].forEach(id=>{MEMBERS.forEach(m=>{const o=document.createElement("option");o.value=m[0];o.textContent=m[1];$(id).appendChild(o);});});
+const today=new Date().toISOString().slice(0,10);
+$("pMonth").addEventListener("change",load);
+$("pDate").value=today;$("aDate").value=today;$("pMonth").value=today.slice(0,7);
+async function api(body){
+  if(API_URL.indexOf("PASTE")===0){msg("আগে API_URL বসাতে হবে — Kit-কে বলুন।");throw new Error("no api");}
+  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({pin:PIN},body))});
+  const d=await r.json();if(!d.ok)throw new Error(d.message||"ভুল হয়েছে");return d;}
+async function login(){PIN=$("pin").value.trim();
+  try{await api({action:"login"});$("loginCard").classList.add("hidden");$("panel").classList.remove("hidden");await load();msg("ঢোকা হয়েছে ✅");}
+  catch(e){msg("❌ "+e.message);}}
+async function load(){const r=await fetch(API_URL+"?action=data");const d=await r.json();render(d);}
+function render(d){
+  $("notice").value=d.notice||"";
+  const curMonth=$("pMonth").value||today.slice(0,7);
+  let live=0,ann=0;const per={},perA={},paidCur={};
+  (d.payments||[]).forEach(p=>{if(p.month>="2026-12"){live+=+p.amount||0;per[p.member]=(per[p.member]||0)+(+p.amount||0);}if(p.month===curMonth)paidCur[p.member]=p;});
+  (d.annual||[]).forEach(a=>{ann+=+a.amount||0;perA[a.member]=(perA[a.member]||0)+(+a.amount||0);});
+  const monthly=BASE_TOTAL+live,tracker=monthly+ann;
+  $("stats").innerHTML=[["মাসিক জমা মোট",monthly],["বার্ষিক কিস্তি মোট",ann],["মোট সংগ্রহ",tracker],["ফান্ড ব্যালেন্স (লাভসহ)",tracker+PROFIT]]
+    .map(x=>'<div class="stat">'+x[0]+"<b>"+tk(x[1])+"</b></div>").join("");
+  $("memberGrid").innerHTML=MEMBERS.map(m=>{
+    const mo=(BASE[m[0]]||0)+(per[m[0]]||0),an=perA[m[0]]||0;
+    const st=paidCur[m[0]]?'<span class="paid">এই মাসে জমা ✅</span>':'<span class="unpaid">এই মাসে বাকি ❌</span>';
+    const ast=an>0?'<span class="paid">বার্ষিক ✅</span>':'<span class="unpaid">বার্ষিক বাকি ❌</span>';
+    return '<button type="button" class="member" onclick="pickMember(\''+m[0]+'\')"><b>'+m[1]+"</b><br>"+st+"<br>"+ast+"<br>মাসিক "+tk(mo)+"<br>সর্বমোট "+tk(mo+an)+"</button>";}).join("");
+  const pays=(d.payments||[]).slice().reverse();
+  $("payList").innerHTML=pays.map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • "+p.month+" • ৳"+p.amount+"<br>"+p.date+" • "+p.method+'</span><button class="del" onclick="del(\'deletePayment\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";
+  $("annList").innerHTML=(d.annual||[]).map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • ৳"+p.amount+"<br>"+p.date+'</span><button class="del" onclick="del(\'deleteAnnual\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";}
+async function addPayment(){try{const d=await api({action:"addPayment",member:$("pMember").value,month:$("pMonth").value,amount:+$("pAmount").value,date:$("pDate").value,method:$("pMethod").value,remark:$("pRemark").value});render(d);msg("✅ জমা save হয়েছে, website update হয়ে গেছে।");}catch(e){msg("❌ "+e.message);}}
+async function addAnnual(){try{const d=await api({action:"addAnnual",member:$("aMember").value,amount:+$("aAmount").value,date:$("aDate").value});render(d);msg("✅ বার্ষিক কিস্তি save হয়েছে।");}catch(e){msg("❌ "+e.message);}}
+async function setNotice(){try{const d=await api({action:"setNotice",text:$("notice").value});render(d);msg("✅ নোটিস প্রকাশ হয়েছে।");}catch(e){msg("❌ "+e.message);}}
+async function del(action,id){if(!confirm("সত্যিই মুছবেন?"))return;try{const d=await api({action:action,id:id});render(d);msg("✅ মোছা হয়েছে।");}catch(e){msg("❌ "+e.message);}}
+</script></body></html>

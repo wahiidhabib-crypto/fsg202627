@@ -427,11 +427,11 @@
           </div>
         </div>
         <div class="stats">
-          <div class="stat"><div class="k">মাসিক জমা (১২ মাস)</div><div class="v">৭,০০,০০০</div><div class="u">টাকা</div></div>
-          <div class="stat"><div class="k">বার্ষিক কিস্তি (১১ সদস্য)</div><div class="v">৫,৫০,০০০</div><div class="u">টাকা — শুধু মেহেদী হাসান বাকি</div></div>
-          <div class="stat navy"><div class="k">মোট সংগ্রহ (ট্র্যাকার)</div><div class="v">১২,৫০,০০০</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k" id="statMonthlyK">মাসিক জমা (১২ মাস)</div><div class="v" id="statMonthly">৭,০০,০০০</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k" id="statAnnualK">বার্ষিক কিস্তি (১১ সদস্য)</div><div class="v" id="statAnnual">৫,৫০,০০০</div><div class="u" id="statAnnualU">টাকা — শুধু মেহেদী হাসান বাকি</div></div>
+          <div class="stat navy"><div class="k">মোট সংগ্রহ (ট্র্যাকার)</div><div class="v" id="statTracker">১২,৫০,০০০</div><div class="u">টাকা</div></div>
           <div class="stat green"><div class="k">বিনিয়োগের লাভ</div><div class="v">১৩,৭৬৯.৯৯</div><div class="u">টাকা — সব বিনিয়োগ সম্পন্ন (Closed)</div></div>
-          <div class="stat green"><div class="k">ফান্ডের মোট ব্যালেন্স</div><div class="v">১২,৬৩,৭৬৯.৯৯</div><div class="u">টাকা</div></div>
+          <div class="stat green"><div class="k">ফান্ডের মোট ব্যালেন্স</div><div class="v" id="statBalance">১২,৬৩,৭৬৯.৯৯</div><div class="u">টাকা</div></div>
         </div>
         <div class="rules">
           <p><b>নিয়ম:</b> প্রতি মাসে প্রতি সদস্য ৫,০০০ টাকা জমা দেন। শিটে কোনো মাসে তারিখ না থাকা মানেই সেই মাসের টাকা দেওয়া হয়নি।</p>
@@ -1132,6 +1132,65 @@
         if (t){ noticeTextEl.textContent = t; }
         noticeEditor.classList.remove("open");
       });
+    
+      /* ---------- Live data (admin panel থেকে submit হলে নিজে update) ---------- */
+      var FSG_API_URL = "https://script.google.com/macros/s/AKfycbzSRf1YH2NEdsXFHP4cKbIbSepf3a66i4jC6nFRbTQA6yqp38RfeD21pUUCcX_NXrqxKg/exec";
+      (function(){
+        if (FSG_API_URL.indexOf("PASTE") === 0) return; /* API না বসালে built-in data */
+        var BASE_MONTHLY = {habibur:55000,atikur:55000,ishtiaq:50000,osama:5000,burhan:55000,kamrul:55000,mehedi:50000,shajid:55000,shohel:55000,adil:55000,asif:55000,shobuj:55000,bahadur:55000}; /* Jan-Nov 2026 */
+        var BASE_TOTAL = 655000, PROFIT = 13769.99;
+        fetch(FSG_API_URL + "?action=data").then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok || !Array.isArray(d.payments) || !Array.isArray(d.annual)) return;
+          if (d.notice) document.getElementById("noticeText").textContent = d.notice;
+          var liveMonthly = 0, decTotal = 0, perMember = {}, decPaid = {};
+          d.payments.forEach(function(p){
+            if (!MEMBER_BY_ID[p.member] || String(p.month) < "2026-12") return;
+            liveMonthly += Number(p.amount) || 0;
+            perMember[p.member] = (perMember[p.member] || 0) + (Number(p.amount) || 0);
+            if (p.month === "2026-12"){
+              decTotal += Number(p.amount) || 0; decPaid[p.member] = p;
+              var day = parseInt(String(p.date).slice(8,10), 10);
+              REC[p.member][11] = {d: day || String(p.date), m: METHODS[p.method] ? p.method : "Cash",
+                r: (p.remark === "AVERAGE" ? "AVG" : p.remark === "LATE" ? "LATE" : "OT")};
+            }
+          });
+          /* December-এ যার payment নেই = বাকি (আগে paid থাকলেও delete হলে বাকি দেখাবে) */
+          NOV12.forEach(function(id){ if (!decPaid[id]) REC[id][11] = {r:"UNPAID"}; });
+          MONTHS[11].total = decTotal;
+          var unpaidDec = NOV12.filter(function(id){ return !decPaid[id]; })
+            .map(function(id){ return MEMBER_BY_ID[id].bn; });
+          MONTHS[11].notes = ["ডিসেম্বরে " + bnNum(Object.keys(decPaid).length) + " জন সদস্য জমা দিয়েছেন।" +
+            (unpaidDec.length ? " বাকি: " + unpaidDec.join(", ") + "।" : " সবার জমা সম্পূর্ণ।")];
+          var annualTotal = 0, annualPer = {}, annualDate = {};
+          d.annual.forEach(function(a){
+            if (!MEMBER_BY_ID[a.member]) return;
+            annualTotal += Number(a.amount) || 0;
+            annualPer[a.member] = (annualPer[a.member] || 0) + (Number(a.amount) || 0);
+            var dt = String(a.date).split("-");
+            if (dt.length === 3) annualDate[a.member] = bnNum(parseInt(dt[2],10)) + " " + MONTH_BN[parseInt(dt[1],10)-1] + " " + bnNum(dt[0]);
+          });
+          MEMBERS.forEach(function(m){
+            m.monthly = (BASE_MONTHLY[m.id] || 0) + (perMember[m.id] || 0);
+            m.annual = annualPer[m.id] || 0;
+            m.annualDate = m.annual > 0 ? (annualDate[m.id] || m.annualDate) : (m.id === "ishtiaq" ? "দেননি" : "এখনো বাকি");
+            m.total = m.monthly + m.annual;
+          });
+          var monthlyTotal = BASE_TOTAL + liveMonthly;
+          document.getElementById("statMonthly").textContent = fmt(monthlyTotal);
+          document.getElementById("statAnnual").textContent = fmt(annualTotal);
+          var paidAnnual = Object.keys(annualPer).length;
+          document.getElementById("statAnnualK").textContent = "বার্ষিক কিস্তি (" + bnNum(paidAnnual) + " সদস্য)";
+          var unpaidAnnual = NOV12.filter(function(id){ return !annualPer[id]; })
+            .map(function(id){ return MEMBER_BY_ID[id].bn; });
+          document.getElementById("statAnnualU").textContent = unpaidAnnual.length ?
+            "টাকা — বাকি: " + unpaidAnnual.join(", ") : "টাকা — সবার বার্ষিক কিস্তি সম্পূর্ণ";
+          document.getElementById("statTracker").textContent = fmt(monthlyTotal + annualTotal);
+          document.getElementById("statBalance").textContent = fmtDec((monthlyTotal + annualTotal + PROFIT).toFixed(2));
+          document.getElementById("memberGrid").innerHTML = MEMBERS.map(memberCard).join("");
+          showMonth(currentMonth);
+        }).catch(function(){ /* API fail/offline: built-in data 그대로 থাকবে */ });
+      })();
+
     </script>
   </body>
 </html>
