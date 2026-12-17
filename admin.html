@@ -50,6 +50,31 @@ button.member b{color:#ffde59;font-size:15px}
 <label>তারিখ</label><input id="aDate" type="date">
 <button onclick="addAnnual()">বার্ষিক কিস্তি submit করুন</button></div>
 
+<div class="card"><h2>💼 Investment (বিনিয়োগ) submit করুন</h2>
+<label>বিনিয়োগের তারিখ</label><input id="iDate" type="date">
+<label>খাত / সেক্টর</label><input id="iSector" list="sectorList" placeholder="যেমন: ব্যবসা">
+<datalist id="sectorList"><option value="ব্যবসা"><option value="জমি"><option value="শেয়ার"><option value="দোকান"><option value="অন্যান্য"></datalist>
+<label>বিবরণ (কোথায় / কার সাথে)</label><textarea id="iDesc" rows="2" placeholder="বিনিয়োগের বিবরণ"></textarea>
+<label>পরিমাণ (টাকা)</label><input id="iAmount" type="number" min="0" placeholder="যেমন: 100000">
+<label>কার কাছে / প্রতিষ্ঠান</label><input id="iHolder" placeholder="যার কাছে টাকা আছে">
+<label>মেয়াদ / ফেরতের তারিখ (ঐচ্ছিক)</label><input id="iReturn" type="date">
+<label>প্রত্যাশিত লাভ (টাকা, ঐচ্ছিক)</label><input id="iProfit" type="number" min="0" placeholder="যেমন: 5000">
+<label>অবস্থা</label><select id="iStatus"><option>চলমান</option><option>আংশিক উঠানো</option><option>ক্লোজ</option><option>ফেরত এসেছে</option><option>বন্ধ</option></select>
+<label>ক্লোজ করার তারিখ (ক্লোজ হইলে)</label><input id="iClosed" type="date">
+<label>নোট (ঐচ্ছিক)</label><input id="iNote" placeholder="অন্য কোনো তথ্য">
+<button id="iSubmit" onclick="submitInvestment()">Investment submit করুন</button>
+<button id="iCancel" class="hidden" onclick="resetInvForm()">বাতিল করুন (নতুন entry)</button></div>
+
+<div class="card" id="incCard"><h2>💰 Investment প্রজেক্টে আয় যোগ করুন</h2>
+<label>কোন প্রজেক্ট</label><select id="incProject"></select>
+<label>আয় আসার তারিখ</label><input id="incDate" type="date">
+<label>টাকা (এই মাসে / এইবারে কত আসলো)</label><input id="incAmount" type="number" min="0" placeholder="যেমন: 2000">
+<label>ধরন</label><select id="incType"><option>লাভ</option><option>মূল টাকা ফেরত</option><option>অন্যান্য</option></select>
+<label>নোট (ঐচ্ছিক)</label><input id="incNote" placeholder="যেমন: জানুয়ারির লাভ">
+<button onclick="addIncome()">আয় submit করুন</button></div>
+
+<div class="card"><h2>সব Investment প্রজেক্ট</h2><div id="invList"></div></div>
+
 <div class="card"><h2>নোটিস বদলান</h2>
 <textarea id="notice" rows="4"></textarea>
 <button onclick="setNotice()">নোটিস প্রকাশ করুন</button></div>
@@ -64,7 +89,8 @@ button.member b{color:#ffde59;font-size:15px}
 const API_URL = "https://script.google.com/macros/s/AKfycbzSRf1YH2NEdsXFHP4cKbIbSepf3a66i4jC6nFRbTQA6yqp38RfeD21pUUCcX_NXrqxKg/exec";
 const MEMBERS=[["habibur","হাবিবুর রহমান"],["atikur","আতিকুর রহমান"],["osama","ওসামা আল-ওয়াসি"],["burhan","বুরহান আহমেদ"],["kamrul","কামরুল ইসলাম"],["mehedi","মেহেদী হাসান"],["shajid","শাজিদ হাসান"],["shohel","শোহেল মোল্লা"],["adil","আদিল হোসাইন"],["asif","আসিফ"],["shobuj","সবুজ আহমেদ"],["bahadur","মোঃ বাহাদুর"]];
 const NAME={};MEMBERS.forEach(m=>NAME[m[0]]=m[1]);
-let PIN="";
+let PIN="";let INVESTMENTS=[],EDIT_INV_ID="";
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 const BASE={habibur:55000,atikur:55000,osama:5000,burhan:55000,kamrul:55000,mehedi:50000,shajid:55000,shohel:55000,adil:55000,asif:55000,shobuj:55000,bahadur:55000};
 const BASE_TOTAL=655000,PROFIT=13769.99;
 function tk(n){return "৳"+Number(n).toLocaleString("en-IN");}
@@ -74,7 +100,7 @@ function msg(t){$("msg").style.display="block";$("msg").textContent=t;}
 ["pMember","aMember"].forEach(id=>{MEMBERS.forEach(m=>{const o=document.createElement("option");o.value=m[0];o.textContent=m[1];$(id).appendChild(o);});});
 const today=new Date().toISOString().slice(0,10);
 $("pMonth").addEventListener("change",load);
-$("pDate").value=today;$("aDate").value=today;$("pMonth").value=today.slice(0,7);
+$("pDate").value=today;$("aDate").value=today;$("iDate").value=today;$("incDate").value=today;$("pMonth").value=today.slice(0,7);
 async function api(body){
   if(API_URL.indexOf("PASTE")===0){msg("আগে API_URL বসাতে হবে — Kit-কে বলুন।");throw new Error("no api");}
   const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({pin:PIN},body))});
@@ -113,9 +139,45 @@ function render(d){
     return '<button type="button" class="member" onclick="pickMember(\''+m[0]+'\')"><b>'+m[1]+"</b><br>"+st+"<br>"+ast+"<br>মাসিক "+tk(mo)+"<br>সর্বমোট "+tk(mo+an)+"</button>";}).join("");
   const pays=(d.payments||[]).slice().reverse();
   $("payList").innerHTML=pays.map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • "+p.month+" • ৳"+p.amount+((+p.penalty||0)>0?" • জরিমানা ৳"+p.penalty:"")+"<br>"+p.date+" • "+p.method+'</span><button class="del" onclick="del(\'deletePayment\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";
+  INVESTMENTS=d.investments||[];
+  const invTotal=INVESTMENTS.reduce((t,v)=>t+(+v.amount||0),0);
+  const invProfit=INVESTMENTS.reduce((t,v)=>t+(+v.totalProfit||0),0);
+  const prevProj=$("incProject").value;
+  $("incProject").innerHTML=INVESTMENTS.slice().reverse().map(v=>'<option value="'+v.id+'">'+esc(v.sector)+' — '+tk(v.amount)+' ('+esc(v.status)+')</option>').join("")||'<option value="">আগে Investment submit করুন</option>';
+  if(prevProj)$("incProject").value=prevProj;
+  $("invList").innerHTML=(INVESTMENTS.length?'<div class="row"><span><b>মোট বিনিয়োগ</b><br>সব প্রজেক্টের মোট লাভ: <b>'+tk(invProfit)+'</b></span><b>'+tk(invTotal)+'</b></div>':"")+
+   INVESTMENTS.slice().reverse().map(v=>{
+    const inc=(v.income||[]).slice().reverse().map(x=>'<div class="row" style="border:0;padding:4px 0 4px 14px"><span>• '+esc(x.date)+' • '+esc(x.type)+' • '+tk(x.amount)+(x.note?' • '+esc(x.note):"")+'</span><button class="del" onclick="del(\'deleteInvestmentIncome\',\''+x.id+'\')">মুছুন</button></div>').join("");
+    const closed=v.status==="ক্লোজ";
+    return '<div style="border-bottom:1px solid rgba(255,255,255,.15);padding:10px 0"><div class="row" style="border:0;padding:0"><span><b>'+esc(v.sector)+'</b> • '+tk(v.amount)+'<br>'+esc(v.date)+' • '+esc(v.status)+(closed&&v.closedDate?' ('+esc(v.closedDate)+')':"")+(v.holder?'<br>কার কাছে: '+esc(v.holder):"")+(v.description?'<br>'+esc(v.description):"")+(v.returnDate?'<br>ফেরতের তারিখ: '+esc(v.returnDate):"")+(+v.expectedProfit>0?'<br>প্রত্যাশিত লাভ: '+tk(v.expectedProfit):"")+(v.note?'<br>নোট: '+esc(v.note):"")+
+    '<br>মোট লাভ: <b>'+tk(v.totalProfit||0)+'</b> • ফেরত পাওয়া মূল: '+tk(v.principalReturned||0)+' • বাকি মূল: '+tk(v.remainingPrincipal!=null?v.remainingPrincipal:v.amount)+
+    ((+v.otherIncome||0)>0?'<br>অন্যান্য আয়: '+tk(v.otherIncome):"")+
+    (closed?'<br>প্রজেক্ট শেষে নিট ফলাফল: <b>'+tk(v.netResult||0)+'</b>':"")+
+    '</span><span><button class="del" style="background:#2e7d32" onclick="editInvestment(\''+v.id+'\')">বদলান</button> <button class="del" onclick="del(\'deleteInvestment\',\''+v.id+'\')">মুছুন</button></span></div>'+
+    (inc?'<div style="margin-top:6px"><b style="color:#ffe9a8">আয়ের হিসাব:</b>'+inc+'</div>':'<div style="margin-top:6px">এখনো কোনো আয় আসে নাই</div>')+
+    '<button class="del" style="background:#1565c0;margin-top:8px" onclick="pickProject(\''+v.id+'\')">💰 আয় যোগ করুন</button>'+
+    (closed?"":' <button class="del" style="background:#6a1b9a;margin-top:8px" onclick="closeInvestment(\''+v.id+'\')">🔒 প্রজেক্ট ক্লোজ করুন</button>')+
+    '</div>';}).join("")||"এখনো কোনো Investment নেই";
   $("annList").innerHTML=(d.annual||[]).map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • ৳"+p.amount+"<br>"+p.date+'</span><button class="del" onclick="del(\'deleteAnnual\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";}
 async function addPayment(){try{const d=await api({action:"addPayment",member:$("pMember").value,month:$("pMonth").value,amount:+$("pAmount").value,penalty:+$("pPenalty").value||0,date:$("pDate").value,method:$("pMethod").value,remark:$("pRemark").value});render(d);$("pPenalty").value=0;msg("✅ জমা save হয়েছে, website update হয়ে গেছে।");}catch(e){msg("❌ "+e.message);}}
 async function addAnnual(){try{const d=await api({action:"addAnnual",member:$("aMember").value,amount:+$("aAmount").value,date:$("aDate").value});render(d);msg("✅ বার্ষিক কিস্তি save হয়েছে।");}catch(e){msg("❌ "+e.message);}}
+
+function resetInvForm(){EDIT_INV_ID="";["iSector","iDesc","iAmount","iHolder","iReturn","iProfit","iNote","iClosed"].forEach(id=>$(id).value="");$("iDate").value=today;$("iStatus").value="চলমান";$("iSubmit").textContent="Investment submit করুন";$("iCancel").classList.add("hidden");}
+function editInvestment(id){const v=INVESTMENTS.find(x=>x.id===id);if(!v)return;EDIT_INV_ID=id;
+ $("iDate").value=v.date||today;$("iSector").value=v.sector||"";$("iDesc").value=v.description||"";$("iAmount").value=v.amount||"";
+ $("iHolder").value=v.holder||"";$("iReturn").value=v.returnDate||"";$("iProfit").value=v.expectedProfit||"";$("iStatus").value=v.status||"চলমান";$("iNote").value=v.note||"";$("iClosed").value=v.closedDate||"";
+ $("iSubmit").textContent="Investment update করুন";$("iCancel").classList.remove("hidden");$("iDate").scrollIntoView({behavior:"smooth"});msg("বদলানোর জন্য উপরে তথ্য বসানো হয়েছে — ঠিক করে update করুন।");}
+async function submitInvestment(){try{const d=await api({action:EDIT_INV_ID?"updateInvestment":"addInvestment",id:EDIT_INV_ID,
+ date:$("iDate").value,sector:$("iSector").value.trim(),description:$("iDesc").value.trim(),amount:+$("iAmount").value,
+ holder:$("iHolder").value.trim(),returnDate:$("iReturn").value,expectedProfit:+$("iProfit").value||0,status:$("iStatus").value,note:$("iNote").value.trim(),closedDate:$("iClosed").value});
+ render(d);const wasEdit=!!EDIT_INV_ID;resetInvForm();msg(wasEdit?"✅ Investment update হয়েছে, website-এ দেখা যাবে।":"✅ Investment submit হয়েছে, website-এ দেখা যাবে।");}catch(e){msg("❌ "+e.message);}}
+function pickProject(id){$("incProject").value=id;$("incCard").scrollIntoView({behavior:"smooth"});msg("প্রজেক্ট বাছা হয়েছে — তারিখ, টাকা, ধরন দিয়ে আয় submit করুন।");}
+async function addIncome(){try{if(!$("incProject").value){msg("❌ আগে Investment প্রজেক্ট submit করুন");return;}
+ const d=await api({action:"addInvestmentIncome",investmentId:$("incProject").value,date:$("incDate").value,amount:+$("incAmount").value,type:$("incType").value,note:$("incNote").value.trim()});
+ render(d);$("incAmount").value="";$("incNote").value="";msg("✅ আয় save হয়েছে, প্রজেক্টের মোট লাভ update হয়ে গেছে।");}catch(e){msg("❌ "+e.message);}}
+async function closeInvestment(id){const v=INVESTMENTS.find(x=>x.id===id);if(!v)return;
+ if(!confirm("“"+v.sector+"” প্রজেক্ট পারমানেন্টলি ক্লোজ করবেন? মোট লাভ এখন পর্যন্ত "+tk(v.totalProfit||0)+"।"))return;
+ try{const d=await api({action:"closeInvestment",id:id,closedDate:today});render(d);msg("✅ প্রজেক্ট ক্লোজ হয়েছে।");}catch(e){msg("❌ "+e.message);}}
 async function setNotice(){try{const d=await api({action:"setNotice",text:$("notice").value});render(d);msg("✅ নোটিস প্রকাশ হয়েছে।");}catch(e){msg("❌ "+e.message);}}
 async function del(action,id){if(!confirm("সত্যিই মুছবেন?"))return;try{const d=await api({action:action,id:id});render(d);msg("✅ মোছা হয়েছে।");}catch(e){msg("❌ "+e.message);}}
 </script></body></html>

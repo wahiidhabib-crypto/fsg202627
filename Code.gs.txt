@@ -35,6 +35,8 @@ function ensure_(){
  sheet_("Annual",["id","member","amount","date"]);
  sheet_("Notices",["id","text","updated"]);
  sheet_("Settings",["key","value"]);
+ sheet_("Investments",["id","date","sector","description","amount","holder","returnDate","expectedProfit","status","note","closedDate"]);
+ sheet_("InvestmentIncome",["id","investmentId","date","amount","type","note"]);
  var ss=ss_(),d=ss.getSheetByName("Sheet1");if(d&&ss.getSheets().length>1)ss.deleteSheet(d);}
 function setup(){ensure_();var p=sheet_("Payments",[]);
  if(p.getLastRow()<=1)SEED_PAYMENTS.forEach(function(r){appendTextRow_(p,[Utilities.getUuid()].concat(r).concat([0]),[3,5]);});
@@ -59,7 +61,22 @@ function data_(){ensure_();
  var payments=rows_("Payments").map(function(r){return{id:String(r.id),member:String(r.member),month:fmtMonth_(r.month),amount:Number(r.amount)||0,date:fmtDate_(r.date),method:String(r.method||""),remark:String(r.remark||""),penalty:Number(r.penalty)||0};});
  var annual=rows_("Annual").map(function(r){return{id:String(r.id),member:String(r.member),amount:Number(r.amount)||0,date:fmtDate_(r.date)};});
  var notices=rows_("Notices");var notice=notices.length?String(notices[notices.length-1].text||""):"";
- return{ok:true,payments:payments,annual:annual,notice:notice};}
+ var income=rows_("InvestmentIncome").map(function(r){return{id:String(r.id),investmentId:String(r.investmentId),date:fmtDate_(r.date),amount:Number(r.amount)||0,type:String(r.type||"লাভ"),note:String(r.note||"")};});
+ var investments=rows_("Investments").map(function(r){
+  var v={id:String(r.id),date:fmtDate_(r.date),sector:String(r.sector||""),description:String(r.description||""),amount:Number(r.amount)||0,holder:String(r.holder||""),returnDate:fmtDate_(r.returnDate),expectedProfit:Number(r.expectedProfit)||0,status:String(r.status||"চলমান"),note:String(r.note||""),closedDate:fmtDate_(r.closedDate)};
+  v.income=income.filter(function(x){return x.investmentId===v.id;});
+  v.totalIncome=0;v.totalProfit=0;v.principalReturned=0;v.otherIncome=0;
+  v.income.forEach(function(x){v.totalIncome+=x.amount;
+   if(x.type==="লাভ")v.totalProfit+=x.amount;
+   else if(x.type==="মূল টাকা ফেরত")v.principalReturned+=x.amount;
+   else v.otherIncome+=x.amount;});
+  v.remainingPrincipal=v.amount-v.principalReturned;
+  v.netResult=v.totalIncome-v.amount;
+  return v;});
+ var totalInvested=0,activeInvested=0,totalInvestmentProfit=0;
+ investments.forEach(function(v){totalInvested+=v.amount;totalInvestmentProfit+=v.totalProfit;
+  if(v.status==="চলমান"||v.status==="আংশিক উঠানো")activeInvested+=Math.max(v.remainingPrincipal,0);});
+ return{ok:true,payments:payments,annual:annual,notice:notice,investments:investments,investmentIncome:income,totalInvested:totalInvested,activeInvested:activeInvested,totalInvestmentProfit:totalInvestmentProfit};}
 function json_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
 function doGet(e){try{if(e&&e.parameter&&e.parameter.action==="data")return json_(data_());
  return json_({ok:true,service:"FSG Data"});}catch(err){return json_({ok:false,message:String(err)});}}
@@ -87,6 +104,52 @@ function doPost(e){try{ensure_();var b=JSON.parse(e.postData.contents||"{}");
    if(MEMBERS.indexOf(b.member)<0)return json_({ok:false,message:"সদস্য ঠিক নয়"});
    var a2=Number(b.amount)||50000;if(!b.date)return json_({ok:false,message:"তারিখ দিন"});
    appendTextRow_(sheet_("Annual",[]),[Utilities.getUuid(),b.member,a2,b.date],[4]);return json_(data_());}
+  if(b.action==="addInvestment"||b.action==="updateInvestment"){
+   var invAmt=Number(b.amount);if(!(invAmt>0))return json_({ok:false,message:"বিনিয়োগের টাকার পরিমাণ ঠিক নয়"});
+   if(!b.date)return json_({ok:false,message:"বিনিয়োগের তারিখ দিন"});
+   if(!String(b.sector||"").trim())return json_({ok:false,message:"খাত/সেক্টর লিখুন"});
+   var invStatus=["চলমান","আংশিক উঠানো","ক্লোজ","ফেরত এসেছে","বন্ধ"].indexOf(b.status)>=0?b.status:"চলমান";
+   var invRow=[b.date,String(b.sector).trim(),String(b.description||"").trim(),invAmt,String(b.holder||"").trim(),b.returnDate||"",Number(b.expectedProfit)||0,invStatus,String(b.note||"").trim(),invStatus==="ক্লোজ"?(b.closedDate||b.date):(b.closedDate||"")];
+   if(b.action==="addInvestment"){
+    appendTextRow_(sheet_("Investments",[]),[Utilities.getUuid()].concat(invRow),[2,7,11]);
+    return json_(data_());}
+   var ish=sheet_("Investments",[]),ivals=ish.getDataRange().getValues();
+   for(var ii=1;ii<ivals.length;ii++)if(String(ivals[ii][0])===String(b.id)){
+    ish.getRange(ii+1,2,1,invRow.length).setValues([invRow]);
+    ish.getRange(ii+1,2).setNumberFormat("@");ish.getRange(ii+1,2).setValue(String(b.date));
+    ish.getRange(ii+1,7).setNumberFormat("@");ish.getRange(ii+1,7).setValue(String(b.returnDate||""));
+    ish.getRange(ii+1,11).setNumberFormat("@");ish.getRange(ii+1,11).setValue(String(invRow[9]||""));
+    return json_(data_());}
+   return json_({ok:false,message:"বিনিয়োগটি পাওয়া যায়নি"});}
+  if(b.action==="deleteInvestment"){
+   var dsh=sheet_("Investments",[]),dvals=dsh.getDataRange().getValues();
+   for(var di=1;di<dvals.length;di++)if(String(dvals[di][0])===String(b.id)){
+    dsh.deleteRow(di+1);
+    var ish2=sheet_("InvestmentIncome",[]),ivals2=ish2.getDataRange().getValues();
+    for(var ij=ivals2.length-1;ij>=1;ij--)if(String(ivals2[ij][1])===String(b.id))ish2.deleteRow(ij+1);
+    return json_(data_());}
+   return json_({ok:false,message:"বিনিয়োগটি পাওয়া যায়নি"});}
+  if(b.action==="closeInvestment"){
+   if(!b.closedDate)return json_({ok:false,message:"ক্লোজ করার তারিখ দিন"});
+   var csh=sheet_("Investments",[]),cvals=csh.getDataRange().getValues(),chead=cvals[0].map(String);
+   var cStatus=chead.indexOf("status")+1,cClosed=chead.indexOf("closedDate")+1;
+   for(var ci=1;ci<cvals.length;ci++)if(String(cvals[ci][0])===String(b.id)){
+    if(cStatus>0)csh.getRange(ci+1,cStatus).setValue("ক্লোজ");
+    if(cClosed>0){var cc=csh.getRange(ci+1,cClosed);cc.setNumberFormat("@");cc.setValue(String(b.closedDate));}
+    return json_(data_());}
+   return json_({ok:false,message:"বিনিয়োগটি পাওয়া যায়নি"});}
+  if(b.action==="addInvestmentIncome"){
+   var incAmt=Number(b.amount);if(!(incAmt>0))return json_({ok:false,message:"আয়ের টাকার পরিমাণ ঠিক নয়"});
+   if(!b.date)return json_({ok:false,message:"আয়ের তারিখ দিন"});
+   var incType=["লাভ","মূল টাকা ফেরত","অন্যান্য"].indexOf(b.type)>=0?b.type:"লাভ";
+   var exists=rows_("Investments").some(function(r){return String(r.id)===String(b.investmentId);});
+   if(!exists)return json_({ok:false,message:"Investment প্রজেক্টটি পাওয়া যায়নি"});
+   appendTextRow_(sheet_("InvestmentIncome",[]),[Utilities.getUuid(),String(b.investmentId),b.date,incAmt,incType,String(b.note||"").trim()],[3]);
+   return json_(data_());}
+  if(b.action==="deleteInvestmentIncome"){
+   var xsh=sheet_("InvestmentIncome",[]),xvals=xsh.getDataRange().getValues();
+   for(var xi=1;xi<xvals.length;xi++)if(String(xvals[xi][0])===String(b.id)){xsh.deleteRow(xi+1);return json_(data_());}
+   return json_({ok:false,message:"আয়ের entry পাওয়া যায়নি"});}
   if(b.action==="setNotice"){
    if(!String(b.text||"").trim())return json_({ok:false,message:"নোটিস খালি"});
    sheet_("Notices",[]).appendRow([Utilities.getUuid(),String(b.text).trim(),new Date()]);return json_(data_());}

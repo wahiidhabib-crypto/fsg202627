@@ -551,6 +551,7 @@
             </tbody>
           </table>
           <p class="note-line" id="investmentNote">মোট লাভ: <b>১৩,৭৬৯.৯৯ টাকা</b> • ফান্ডের মোট ব্যালেন্স: <b>১২,৬৩,৭৬৯.৯৯ টাকা</b> (মোট সংগ্রহ ১২,৫০,০০০ + লাভ ১৩,৭৬৯.৯৯)।</p>
+          <div id="liveInvestments"></div>
         </div>
       </div>
     </section>
@@ -1678,6 +1679,34 @@
           document.getElementById("posterLiveTotal").textContent =
             "সর্বশেষ হিসাব (" + monthKeyLabel(latestKey) + " পর্যন্ত): মোট সংগ্রহ " + fmt(tracker) +
             " টাকা • লাভসহ ব্যালেন্স " + fmtDec(balance.toFixed(2)) + " টাকা। রিপোর্টের তারিখ: " + reportDateStr() + "।";
+
+          /* --- Panel থেকে submit করা নতুন Investment (শুধু দেখানো; ব্যালেন্স/লাভ বদলায় না) --- */
+          var invEl = document.getElementById("liveInvestments");
+          if (invEl && Array.isArray(d.investments) && d.investments.length){
+            var escH = function(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){
+              return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+            var invTotal = 0, invActive = 0, invProfit = 0;
+            var invRows = d.investments.slice().reverse().map(function(v, ix){
+              var amt = Number(v.amount) || 0; invTotal += amt;
+              var profit = Number(v.totalProfit) || 0; invProfit += profit;
+              var remaining = (v.remainingPrincipal != null) ? Number(v.remainingPrincipal) : amt;
+              if (v.status === "চলমান" || v.status === "আংশিক উঠানো") invActive += Math.max(remaining, 0);
+              var chip = (v.status === "চলমান" || v.status === "আংশিক উঠানো") ? "avg" : "ot";
+              return '<tr><td data-l="ক্রম">' + bnNum(ix + 1) + '</td><td data-l="খাত/সেক্টর">' + escH(v.sector || "—") +
+                (v.description ? '<br><small>' + escH(v.description) + '</small>' : '') +
+                (v.holder ? '<br><small>কার কাছে: ' + escH(v.holder) + '</small>' : '') +
+                '</td><td class="num" data-l="বিনিয়োগ">' + fmt(amt) + '</td><td data-l="তারিখ">' + bnDate(normDate(v.date)) +
+                '</td><td class="num" data-l="মোট লাভ">' + fmt(profit) +
+                '</td><td class="num" data-l="বাকি মূল">' + fmt(remaining) +
+                '</td><td data-l="অবস্থা"><span class="tagchip ' + chip + '">' + escH(v.status || "চলমান") + '</span>' +
+                (v.status === "ক্লোজ" && v.closedDate ? '<br><small>ক্লোজ: ' + bnDate(normDate(v.closedDate)) + '</small>' : '') +
+                '</td></tr>';
+            }).join("");
+            invEl.innerHTML = '<h3 style="margin:18px 0 8px">💼 বিনিয়োগ প্রজেক্ট (প্যানেল থেকে)</h3>' +
+              '<table><thead><tr><th>ক্রম</th><th>খাত/সেক্টর</th><th class="num">বিনিয়োগ (টাকা)</th><th>তারিখ</th><th class="num">মোট লাভ</th><th class="num">বাকি মূল</th><th>অবস্থা</th></tr></thead><tbody>' +
+              invRows + '</tbody></table>' +
+              '<p class="note-line">মোট বিনিয়োগ: <b>' + fmt(invTotal) + ' টাকা</b> • চলমান প্রজেক্টে বাকি মূল: <b>' + fmt(invActive) + ' টাকা</b> • সব প্রজেক্টের মোট লাভ: <b>' + fmt(invProfit) + ' টাকা</b>।</p>';
+          }
 
           /* --- কার্ড, মাসের টেবিল, নতুন মাসের বাটন --- */
           document.getElementById("memberGrid").innerHTML = MEMBERS.map(memberCard).join("");
