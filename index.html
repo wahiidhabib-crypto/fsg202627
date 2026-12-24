@@ -608,7 +608,7 @@
           <span class="no">৮</span>
           <div>
             <h2 class="sec-title">অফিসিয়াল <span class="accent">পোস্টার ২০২৬</span></h2>
-            <p class="sec-sub">এই ওয়েবসাইটের সব হিসাব FSG-র এই অফিসিয়াল পোস্টার (জানুয়ারি – ডিসেম্বর ২০২৬) অনুযায়ী সাজানো হয়েছে। সর্বশেষ হালনাগাদ ও রিপোর্টের তারিখ: ১৩ ডিসেম্বর ২০২৬।</p>
+            <p class="sec-sub" id="posterSub">এই ওয়েবসাইটের সব হিসাব FSG-র এই অফিসিয়াল পোস্টার (জানুয়ারি – ডিসেম্বর ২০২৬) অনুযায়ী সাজানো হয়েছে। সর্বশেষ হালনাগাদ ও রিপোর্টের তারিখ: ১৩ ডিসেম্বর ২০২৬।</p>
           </div>
         </div>
         <div class="poster-frame">
@@ -1358,11 +1358,251 @@
         if (btn) downloadMonthlyReport(btn.getAttribute("data-month-dl"));
       });
 
+      /* ---------- Official Poster: live API data theke automatic redraw ---------- */
+      var LIVE_POSTER_URL = null;
+      function fmtEn(n){
+        n = Math.round(Number(n) || 0);
+        var s = String(Math.abs(n)), out;
+        if (s.length <= 3) out = s;
+        else {
+          var last3 = s.slice(-3), rest = s.slice(0, -3), parts = [];
+          while (rest.length > 2){ parts.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+          if (rest) parts.unshift(rest);
+          out = parts.join(",") + "," + last3;
+        }
+        return (n < 0 ? "-" : "") + out;
+      }
+      function fmtEnDec(n){
+        var p = Number(n).toFixed(2).split(".");
+        return fmtEn(parseInt(p[0], 10)) + "." + p[1];
+      }
+      function drawLivePosterCanvas(D){
+        var W = 1600, PAD = 44, TW = W - PAD * 2;
+        var NAVY = "#012058", NAVY2 = "#06306e", GOLD = "#ffbd59", GOLD2 = "#ffde59",
+            CREAM = "#fff3d6", INK = "#17233b", SOFT = "#5a6a86", GREEN = "#067a46",
+            RED = "#b3261e", TEAL = "#073b3a";
+        var F_HEAD = '"Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif';
+        var F_BODY = '"Hind Siliguri","Noto Sans Bengali",sans-serif';
+        var annualRows = D.annualRows || [];
+        var noteLines = D.noteLines || [];
+        var annualBoxH = 118 + annualRows.length * 50 + 230;
+        var notesBoxH = 92 + noteLines.length * 64;
+        var midH = Math.max(annualBoxH, notesBoxH, 560);
+        var tableH = 46 + MEMBERS.length * 44 + 46;
+        var H = 196 + 158 + 84 + tableH + 28 + midH + 28 + 386 + 168 + PAD;
+        var canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        var ctx = canvas.getContext("2d");
+        function rr(x, y, w, h, r, fill){
+          roundRectPath(ctx, x, y, w, h, r);
+          if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+        }
+        function txt(t, x, y, font, color, align){
+          ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || "left";
+          ctx.textBaseline = "middle"; ctx.fillText(String(t), x, y);
+        }
+        function wrap(t, x, y, maxW, lh, font, color){
+          ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          var words = String(t).split(" "), line = "", yy = y;
+          words.forEach(function(wd){
+            var test = line ? line + " " + wd : wd;
+            if (ctx.measureText(test).width > maxW && line){
+              ctx.fillText(line, x, yy); yy += lh; line = wd;
+            } else line = test;
+          });
+          if (line){ ctx.fillText(line, x, yy); yy += lh; }
+          return yy;
+        }
+        /* background */
+        ctx.fillStyle = TEAL; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 196 + 158 + 84 + tableH + 28);
+        /* header */
+        rr(PAD, 28, TW, 150, 24, GOLD);
+        txt("FRIENDS SAVINGS FUND", W / 2, 72, "800 58px " + F_HEAD, NAVY, "center");
+        txt("ফ্রেন্ডস সেভিংস ফান্ড  |  জানুয়ারি – ডিসেম্বর ২০২৬", W / 2, 122, "700 32px " + F_BODY, NAVY, "center");
+        txt("Friend's Savings for Bright Future • ESTD 5th January 2026", W / 2, 156, "600 24px " + F_BODY, NAVY, "center");
+        txt("Approved by: HABIB & ATIK  •  Received by: ADIL  •  Penalty (separate): " + fmtEn(D.totalPenalty) +
+            "  •  রিপোর্টের তারিখ: " + reportDateStr(),
+            W / 2, 196 - 2, "700 23px " + F_BODY, GOLD2, "center");
+        /* stat cards */
+        var stats = [
+          ["MONTHLY COLLECTION", fmtEn(D.monthlyTotal), "Jan–" + D.latestLabelEn + " cash collected", "#ffffff"],
+          ["ANNUAL INSTALLMENT", fmtEn(D.annualTotal), D.paidAnnual + " members paid", "#ffffff"],
+          ["TRACKER TOTAL", fmtEn(D.tracker), "Monthly + Annual", "#ffffff"],
+          ["TOTAL PROFIT", fmtEnDec(D.profit), "6 investments • Closed", "#ffffff"],
+          ["FUND BALANCE", fmtEnDec(D.balance), "Total Savings", GOLD2]
+        ];
+        var sw = (TW - 4 * 16) / 5, sy = 216;
+        stats.forEach(function(s, i){
+          var x = PAD + i * (sw + 16);
+          rr(x, sy, sw, 128, 18, s[3]);
+          txt(s[0], x + sw / 2, sy + 30, "700 19px " + F_BODY, NAVY, "center");
+          txt(s[1], x + sw / 2, sy + 72, "800 38px " + F_HEAD, INK, "center");
+          txt(s[2], x + sw / 2, sy + 106, "20px " + F_BODY, SOFT, "center");
+        });
+        /* member table */
+        var ty = sy + 158;
+        txt("Member-wise Monthly Deposit Calendar", PAD, ty + 24, "800 36px " + F_HEAD, "#ffffff");
+        txt("5,000 per month  |  B = backdated months paid together  |  P = Prepaid  |  — = blank / no deposit (unpaid)",
+            PAD, ty + 62, "22px " + F_BODY, GOLD2);
+        ty += 84;
+        var nameW = 268, monW = 72, totW = 116;
+        var cols = [nameW];
+        for (var ci = 0; ci < 12; ci++) cols.push(monW);
+        cols.push(totW, totW, totW + 16);
+        var heads = ["MEMBER NAME","JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC","MONTHLY","ANNUAL","GRAND TOTAL"];
+        var suffix = {osama:" (Nov)", shobuj:" (May)", bahadur:" (Jun)"};
+        function rowCells(cells, y, h, bg, font, colorFn){
+          var x = PAD;
+          cells.forEach(function(c, i){
+            ctx.fillStyle = (typeof bg === "function") ? bg(i) : bg;
+            ctx.fillRect(x, y, cols[i], h);
+            ctx.strokeStyle = "rgba(1,32,88,.18)"; ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, cols[i], h);
+            txt(c, i === 0 ? x + 14 : x + cols[i] / 2, y + h / 2, font,
+                colorFn ? colorFn(i, c) : INK, i === 0 ? "left" : "center");
+            x += cols[i];
+          });
+        }
+        rowCells(heads, ty, 46, GOLD, "700 19px " + F_BODY, function(){ return NAVY; });
+        MEMBERS.forEach(function(m, ri){
+          var cells = [m.en.toUpperCase() + (suffix[m.id] || "")];
+          for (var mi = 0; mi < 12; mi++){
+            var r = REC[m.id][mi];
+            if (!r || r.r === "UNPAID") cells.push("—");
+            else if (r.r === "BACK") cells.push("B 5k");
+            else if (r.r === "PRE") cells.push("P 5k");
+            else cells.push(fmtEn(r.amt || 5000));
+          }
+          cells.push(fmtEn(m.monthly), m.annual > 0 ? fmtEn(m.annual) : "—", fmtEn(m.total));
+          rowCells(cells, ty + 46 + ri * 44, 44,
+            function(i){ return i >= 13 ? GOLD2 : (ri % 2 ? "#fff7e0" : "#ffffff"); },
+            "600 20px " + F_BODY,
+            function(i, c){
+              if (i === 0) return NAVY;
+              if (c === "—") return RED;
+              if (i >= 13) return INK;
+              return GREEN;
+            });
+        });
+        var totCells = ["CASH / MONTH"];
+        MONTHS.forEach(function(mo){ totCells.push(Math.round(mo.total / 1000) + "k"); });
+        totCells.push(fmtEn(D.monthlyTotal), fmtEn(D.annualTotal), fmtEn(D.tracker));
+        rowCells(totCells, ty + 46 + MEMBERS.length * 44, 46, NAVY, "700 20px " + F_BODY,
+          function(){ return "#ffffff"; });
+        /* notes + annual */
+        var my = ty + tableH + 28;
+        var leftW = 880, rightX = PAD + leftW + 24, rightW = TW - leftW - 24;
+        rr(PAD, my, leftW, midH, 20, "#ffffff");
+        txt("সদস্য পরিবর্তন ও বিশেষ নোট", PAD + 28, my + 42, "800 32px " + F_HEAD, NAVY);
+        var ny = my + 88;
+        noteLines.forEach(function(line){
+          ny = wrap(line, PAD + 28, ny + 14, leftW - 56, 30, "22px " + F_BODY, INK) + 10;
+        });
+        rr(rightX, my, rightW, midH, 20, CREAM);
+        txt("ANNUAL INSTALLMENT", rightX + 26, my + 40, "800 30px " + F_HEAD, NAVY);
+        txt("50,000 each • " + D.paidAnnual + " members paid", rightX + 26, my + 74, "21px " + F_BODY, SOFT);
+        var ay = my + 112;
+        annualRows.forEach(function(a){
+          var m = MEMBER_BY_ID[a.member];
+          txt((m ? m.en : a.member).toUpperCase(), rightX + 26, ay + 14, "700 22px " + F_BODY, NAVY);
+          txt(fmtEn(a.amount), rightX + rightW - 26, ay + 14, "700 22px " + F_BODY, INK, "right");
+          var dp = String(a.date || "").split("-");
+          var dstr = dp.length === 3 ? (+dp[1]) + "/" + (+dp[2]) + "/" + dp[0] : String(a.date || "—");
+          txt(dstr, rightX + 26, ay + 40, "19px " + F_BODY, SOFT);
+          ctx.strokeStyle = "rgba(1,32,88,.15)";
+          ctx.beginPath(); ctx.moveTo(rightX + 26, ay + 50); ctx.lineTo(rightX + rightW - 26, ay + 50); ctx.stroke();
+          ay += 50;
+        });
+        txt("TOTAL", rightX + 26, ay + 26, "800 26px " + F_HEAD, NAVY);
+        txt(fmtEn(D.annualTotal), rightX + rightW - 26, ay + 26, "800 30px " + F_HEAD, NAVY, "right");
+        var uy = ay + 66;
+        if (D.unpaidAnnual.length)
+          uy = wrap("Annual unpaid: " + D.unpaidAnnual.join(", ").toUpperCase(),
+                    rightX + 26, uy, rightW - 52, 28, "700 21px " + F_BODY, RED);
+        else
+          uy = wrap("Annual installment: all paid.", rightX + 26, uy, rightW - 52, 28, "700 21px " + F_BODY, GREEN);
+        if (D.unpaidDec.length)
+          uy = wrap("December unpaid (no date = not paid): " + D.unpaidDec.join(", ").toUpperCase(),
+                    rightX + 26, uy + 6, rightW - 52, 28, "700 21px " + F_BODY, RED);
+        else
+          uy = wrap("December: all members paid.", rightX + 26, uy + 6, rightW - 52, 28, "700 21px " + F_BODY, GREEN);
+        txt("Penalty (separate): " + fmtEn(D.totalPenalty), rightX + 26, uy + 14, "700 21px " + F_BODY, NAVY);
+        txt("রিপোর্টের তারিখ: " + reportDateStr(), rightX + 26, uy + 46, "700 22px " + F_BODY, NAVY);
+        /* investment */
+        var iy = my + midH + 28;
+        txt("Investment & Profit  |  Investor: ADIL  |  All Closed", PAD, iy + 24, "800 34px " + F_HEAD, "#ffffff");
+        iy += 52;
+        var inv = [
+          ["1","— blank in sheet","2/1/2026","3/31/2026","—","3,000","Close"],
+          ["2","— blank in sheet","4/1/2026","6/30/2026","—","3,500","Close"],
+          ["3","40,700","6/28/2026","8/17/2026","42,120","1,420","Close"],
+          ["4","1,03,680","8/7/2026","—","—","2,727.67","Close"],
+          ["5","42,660","7/18/2026","—","—","1,122.32","Close"],
+          ["6","3,00,000","—","—","—","2,000","Close"]
+        ];
+        var icols = [60, 300, 250, 250, 280, 220, 152];
+        var iheads = ["#","INVESTMENT","INVEST DATE","RETURN DATE","RETURN AMOUNT","PROFIT","STATUS"];
+        function invRow(cells, y, h, bg, font, color){
+          var x = PAD;
+          cells.forEach(function(c, i){
+            ctx.fillStyle = bg; ctx.fillRect(x, y, icols[i], h);
+            ctx.strokeStyle = "rgba(1,32,88,.18)"; ctx.strokeRect(x, y, icols[i], h);
+            txt(c, x + icols[i] / 2, y + h / 2, font, color, "center");
+            x += icols[i];
+          });
+        }
+        invRow(iheads, iy, 44, GOLD, "700 20px " + F_BODY, NAVY);
+        inv.forEach(function(r, i){
+          invRow(r, iy + 44 + i * 42, 42, i % 2 ? "#e8f6ee" : "#ffffff", "600 21px " + F_BODY, INK);
+        });
+        var ity = iy + 44 + inv.length * 42;
+        ctx.fillStyle = NAVY; ctx.fillRect(PAD, ity, TW, 46);
+        txt("TOTAL PROFIT", PAD + 20, ity + 23, "800 24px " + F_HEAD, "#ffffff");
+        txt(fmtEnDec(D.profit), PAD + TW - 20, ity + 23, "800 26px " + F_HEAD, "#ffffff", "right");
+        /* footer */
+        var fy = ity + 46 + 24;
+        rr(PAD, fy, TW, 124, 20, GOLD);
+        txt("TOTAL: Monthly " + fmtEn(D.monthlyTotal) + " + Annual " + fmtEn(D.annualTotal) + " = " +
+            fmtEn(D.tracker) + "  |  Profit " + fmtEnDec(D.profit) + "  |  Fund Balance " + fmtEnDec(D.balance),
+            W / 2, fy + 34, "800 28px " + F_HEAD, NAVY, "center");
+        txt("জরিমানা (আলাদা): " + fmt(D.totalPenalty) + " টাকা  |  রিপোর্টের তারিখ: " + reportDateStr(),
+            W / 2, fy + 72, "700 26px " + F_BODY, NAVY, "center");
+        txt("সভাপতি: হাবিবুর রহমান ও আতিকুর রহমান  •  অর্থ গ্রহণ: আদিল হোসাইন",
+            W / 2, fy + 104, "700 24px " + F_BODY, NAVY, "center");
+        return canvas;
+      }
+      function renderLivePoster(D){
+        function go(){
+          try{
+            var canvas = drawLivePosterCanvas(D);
+            LIVE_POSTER_URL = canvas.toDataURL("image/png");
+            var img = document.getElementById("posterImg");
+            if (img) img.src = LIVE_POSTER_URL;
+            var sub = document.getElementById("posterSub");
+            if (sub) sub.textContent = "এই পোস্টারটি live হিসাব থেকে নিজে নিজে update হয় — admin panel-এ নতুন জমা submit হলেই পোস্টারের সব মোট, ডিসেম্বরের কলাম, বার্ষিক কিস্তি ও জরিমানা বদলে যাবে। রিপোর্টের তারিখ: " + reportDateStr() + "।";
+          }catch(e){ /* drawing fail হলে static poster-ই থাকবে */ }
+        }
+        if (document.fonts && document.fonts.ready){
+          var done = false;
+          document.fonts.ready.then(function(){ if (!done){ done = true; go(); } });
+          setTimeout(function(){ if (!done){ done = true; go(); } }, 1500);
+        } else go();
+      }
+
       /* ---------- পোস্টার ডাউনলোডে রিপোর্টের তারিখ ---------- */
       (function(){
         var link = document.getElementById("posterDl"), img = document.getElementById("posterImg");
         if (!link || !img) return;
         link.addEventListener("click", function(e){
+          if (LIVE_POSTER_URL){
+            e.preventDefault();
+            var a = document.createElement("a");
+            a.href = LIVE_POSTER_URL; a.download = "FSG-Poster-2026.png";
+            document.body.appendChild(a); a.click();
+            setTimeout(function(){ document.body.removeChild(a); }, 500);
+            return;
+          }
           var W = img.naturalWidth, H = img.naturalHeight;
           if (!W || !H) return; /* ছবি তৈরি না থাকলে আসল download-ই হবে */
           e.preventDefault();
@@ -1680,6 +1920,29 @@
             "সর্বশেষ হিসাব (" + monthKeyLabel(latestKey) + " পর্যন্ত): মোট সংগ্রহ " + fmt(tracker) +
             " টাকা • লাভসহ ব্যালেন্স " + fmtDec(balance.toFixed(2)) + " টাকা। রিপোর্টের তারিখ: " + reportDateStr() + "।";
 
+          /* --- Official Poster live data দিয়ে redraw (static ছবি fallback) --- */
+          renderLivePoster({
+            monthlyTotal: monthlyTotal, annualTotal: annualTotal, tracker: tracker,
+            profit: PROFIT, balance: balance, totalPenalty: totalPenalty,
+            paidAnnual: paidAnnual, annualRows: annualRows,
+            unpaidAnnual: unpaidAnnual, unpaidDec: unpaidDec,
+            latestLabelEn: latestKey > "2026-12" ? monthKeyLabel(latestKey) : "Dec",
+            noteLines: [
+              "MAY — SHOBUJ AHMED joined: Jan-Apr backdated 20,000 + May 5,000 = 25,000 paid in May.",
+              "JUNE — MD. BAHADUR joined: Jan-May backdated 25,000 + June 5,000 = 30,000 paid in June.",
+              "NOVEMBER — OSAMA AL-WASI replaced ISHTIAQ SARKAR; Osama deposited 5,000 in November (Bank, AVERAGE).",
+              "MEHEDI HASAN: Jan-Oct 50,000; his November row is blank in the sheet, no deposit shown.",
+              "SHAJID HASAN: prepaid May-Jul 15,000 on 28 April; in August paid August + September 10,000, so September is prepaid.",
+              "DECEMBER — " + Object.keys(decPaid).length + " members deposited = " + fmtEn(decTotal) + " collected." +
+                (unpaidDec.length ? " Unpaid (no date = not paid): " + unpaidDec.join(", ") + "." : " All members paid."),
+              "ANNUAL — " + paidAnnual + " members paid " + fmtEn(annualTotal) + "." +
+                (unpaidAnnual.length ? " Unpaid: " + unpaidAnnual.join(", ") + "." : " All annual installments complete."),
+              "Penalty (separate, not added to main collection): " + fmtEn(totalPenalty) + ". Received by ADIL. Approved by HABIB & ATIK.",
+              "LATEST LIVE CHECK — monthly " + fmtEn(monthlyTotal) + " + annual " + fmtEn(annualTotal) + " = " +
+                fmtEn(tracker) + "; profit " + fmtEnDec(PROFIT) + "; fund balance " + fmtEnDec(balance) + "."
+            ]
+          });
+
           /* --- Panel থেকে submit করা নতুন Investment (শুধু দেখানো; ব্যালেন্স/লাভ বদলায় না) --- */
           var invEl = document.getElementById("liveInvestments");
           if (invEl && Array.isArray(d.investments) && d.investments.length){
@@ -1713,7 +1976,10 @@
           ensureLiveMonthChips();
           if (currentView.type === "live") showLiveMonth(currentView.key);
           else showMonth(currentView.mi);
-        }).catch(function(){ /* API fail/offline: built-in data 그대로 থাকবে */ });
+        }).catch(function(){
+          var el = document.getElementById("posterLiveTotal");
+          if (el) el.textContent = "Live data load হয়নি — উপরের পোস্টারটি ১৩ ডিসেম্বর ২০২৬-এর static ছবি (fallback)। Internet ঠিক হলে page reload দিলেই live পোস্টার আসবে।";
+        });
       })();
 
     </script>
