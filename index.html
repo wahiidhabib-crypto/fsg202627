@@ -397,7 +397,6 @@
           <span class="no">সর্বমোট</span>
           <div>
             <h2 class="sec-title">সর্বমোট হিসাব <span class="accent">২০২৬ + ২০২৭</span></h2>
-            <p class="sec-sub">দুই বছরের পুরো হিসাব একসাথে উপরে সবসময় থাকবে। নিচে ২০২৬ / ২০২৭ switch চাপলে শুধু সেই বছরের হিসাব দেখা যাবে।</p>
             <p class="sec-sub" id="reportDateLineAll" style="font-weight:700"></p>
           </div>
         </div>
@@ -411,6 +410,33 @@
         <p class="note-line" id="combinedBreakdown" style="text-align:center;font-weight:700"></p>
       </div>
     </section>
+
+    <section id="payment">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="no">জমা</span>
+          <div>
+            <h2 class="sec-title">জমা দেওয়ার <span class="accent">তথ্য</span></h2>
+            <p class="sec-sub">সদস্যদের জমা পাঠানোর জন্য ব্যাংক ও বিকাশ/নগদ তথ্য</p>
+          </div>
+        </div>
+        <div style="background:linear-gradient(160deg,#0b2a5b,#071c3d);border:2px solid var(--gold,#c9a227);border-radius:18px;padding:18px;color:#fff;max-width:640px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.25)">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.18)"><span>Bank Name</span><strong>BRAC Bank PLC</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.18)"><span>Branch Name</span><strong>AGENT BANKING</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.18)"><span>Account Name</span><strong>MD ADIL MIAH</strong></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.18)">
+            <span>Account Number<br><strong style="font-size:1.15rem;letter-spacing:1px">8888104956466001</strong></span>
+            <button type="button" class="btn pay-copy" data-copy="8888104956466001">কপি করুন</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0">
+            <span>Bkash/Nagad (personal)<br><strong style="font-size:1.15rem;letter-spacing:1px">01700902694</strong></span>
+            <button type="button" class="btn pay-copy" data-copy="01700902694">কপি করুন</button>
+          </div>
+          <p id="payCopyMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;text-align:center;font-weight:700;color:#8be3a8"></p>
+        </div>
+      </div>
+    </section>
+
 
     <nav class="nav" aria-label="পেজের অংশসমূহ"><div class="wrap">
         <a href="#combined">সর্বমোট হিসাব</a>
@@ -647,6 +673,9 @@
         <p class="note-line" id="posterLiveTotal" style="text-align:center;font-weight:700"></p>
       </div>
     </section>
+
+
+
 
     <footer>
       <div class="wrap">
@@ -2111,5 +2140,18 @@
       })();
 
     </script>
-  </body>
+  
+    <script>
+      (function(){
+        function copyText(t,btn){
+          function done(){ var m=document.getElementById("payCopyMsg"); if(m)m.textContent="কপি হয়েছে: "+t; if(btn){var o=btn.textContent;btn.textContent="কপি হয়েছে ✓";setTimeout(function(){btn.textContent=o;},1800);} }
+          if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done).catch(function(){fallback();}); }
+          else fallback();
+          function fallback(){ var ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta); done(); }
+        }
+        var btns=document.querySelectorAll(".pay-copy");
+        for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(){ copyText(this.getAttribute("data-copy"),this); }); }
+      })();
+    </script>
+</body>
 </html>
