@@ -57,27 +57,6 @@
         padding:2px 12px; border-radius:999px; margin-top:2px; letter-spacing:.02em;
       }
       .notice p{margin:0; font-weight:600; font-size:.98rem}
-      .notice .edit-btn{
-        flex:0 0 auto; font:inherit; font-weight:800; font-size:.88rem; cursor:pointer;
-        background:var(--navy); color:var(--gold-2); border:2px solid var(--brown-dark);
-        border-radius:999px; padding:6px 14px; margin-top:1px;
-      }
-      .notice-editor{display:none; padding:0 0 12px}
-      .notice-editor.open{display:block}
-      .notice-editor textarea{
-        width:100%; font:inherit; border-radius:12px; border:2px solid var(--brown-dark);
-        padding:10px 12px; min-height:84px; background:#fff; color:#12233f;
-      }
-      .notice-editor .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center}
-      .notice-editor .apply{
-        font:inherit; font-weight:800; cursor:pointer; border-radius:10px; padding:8px 18px;
-        background:var(--navy); color:var(--gold-2); border:2px solid var(--brown-dark);
-      }
-      .notice-editor .cancel{
-        font:inherit; font-weight:700; cursor:pointer; border-radius:10px; padding:8px 16px;
-        background:transparent; color:#231600; border:2px solid var(--brown-dark);
-      }
-      .notice-editor .hint{font-size:.85rem; font-weight:600; color:#4a3808}
 
       /* ---------- Hero ---------- */
       .hero{
@@ -389,16 +368,6 @@
       <div class="wrap">
         <span class="tag">নোটিস</span>
         <p id="noticeText">ডিসেম্বর ২০২৬ পর্যন্ত সব হিসাব হালনাগাদ করা হয়েছে। ডিসেম্বরে যাদের জমা বাকি আছে, অনুগ্রহ করে দ্রুত আদিলের কাছে জমা দিন। জানুয়ারি ২০২৭-এর মাসিক জমা ৫ তারিখের মধ্যে দেওয়ার অনুরোধ রইল।</p>
-        <button class="edit-btn" id="noticeEditBtn" type="button">নোটিস বদলান</button>
-      </div>
-      <div class="wrap notice-editor" id="noticeEditor">
-        <label for="noticeInput" style="font-weight:800">নতুন নোটিস লিখুন:</label>
-        <textarea id="noticeInput"></textarea>
-        <div class="row">
-          <button class="apply" id="noticeApply" type="button">নোটিস প্রকাশ করুন</button>
-          <button class="cancel" id="noticeCancel" type="button">বাতিল</button>
-          <span class="hint">এই বদলটি শুধু এখনকার দেখার জন্য থাকবে। সবার জন্য স্থায়ীভাবে নোটিস বা হিসাব বদলাতে Kit-কে বললেই আপডেট করে দেওয়া হবে।</span>
-        </div>
       </div>
     </div>
 
@@ -1754,23 +1723,6 @@
 
       showMonth(11);
 
-      /* ---------- নোটিস সম্পাদনা (এই সেশনের জন্য) ---------- */
-      var noticeTextEl = document.getElementById("noticeText");
-      var noticeEditor = document.getElementById("noticeEditor");
-      var noticeInput = document.getElementById("noticeInput");
-      document.getElementById("noticeEditBtn").addEventListener("click", function(){
-        noticeInput.value = noticeTextEl.textContent;
-        noticeEditor.classList.add("open");
-        noticeInput.focus();
-      });
-      document.getElementById("noticeCancel").addEventListener("click", function(){
-        noticeEditor.classList.remove("open");
-      });
-      document.getElementById("noticeApply").addEventListener("click", function(){
-        var t = noticeInput.value.trim();
-        if (t){ noticeTextEl.textContent = t; }
-        noticeEditor.classList.remove("open");
-      });
     
 
       /* ---------- বছর বাছাই: ২০২৬ / ২০২৭ আলাদা হিসাব ---------- */
