@@ -45,6 +45,7 @@ button.member b{color:#ffde59;font-size:15px}
 <button onclick="addPayment()">জমা submit করুন</button></div>
 
 <div class="card"><h2>বার্ষিক কিস্তি যোগ করুন</h2>
+<label>কোন বছরের বার্ষিক কিস্তি</label><select id="aYear"><option value="2026">২০২৬</option><option value="2027" selected>২০২৭</option></select>
 <label>সদস্য</label><select id="aMember"></select>
 <label>টাকা</label><input id="aAmount" type="number" value="50000">
 <label>তারিখ</label><input id="aDate" type="date">
@@ -126,11 +127,12 @@ function render(d){
   (d.annual||[]).forEach(a=>{a.date=normDate(a.date);});
   $("notice").value=d.notice||"";
   const curMonth=$("pMonth").value||today.slice(0,7);
-  let live=0,ann=0,pen=0;const per={},perA={},paidCur={};
-  (d.payments||[]).forEach(p=>{if(p.month>="2026-12"){live+=+p.amount||0;pen+=+p.penalty||0;per[p.member]=(per[p.member]||0)+(+p.amount||0);}if(p.month===curMonth)paidCur[p.member]=p;});
-  (d.annual||[]).forEach(a=>{ann+=+a.amount||0;perA[a.member]=(perA[a.member]||0)+(+a.amount||0);});
+  let live=0,ann=0,pen=0,live27=0,ann27=0,pen27=0;const per={},perA={},paidCur={};
+  const annYear=a=>{const y=parseInt(a.year,10);if(y===2026||y===2027)return y;const m=String(a.date||"").match(/^(\d{4})/);return m?+m[1]:2026;};
+  (d.payments||[]).forEach(p=>{if(p.month==="2026-12"){live+=+p.amount||0;pen+=+p.penalty||0;per[p.member]=(per[p.member]||0)+(+p.amount||0);}if(String(p.month||"").startsWith("2027-")){live27+=+p.amount||0;pen27+=+p.penalty||0;}if(p.month===curMonth)paidCur[p.member]=p;});
+  (d.annual||[]).forEach(a=>{if(annYear(a)===2027){ann27+=+a.amount||0;}else{ann+=+a.amount||0;perA[a.member]=(perA[a.member]||0)+(+a.amount||0);}});
   const monthly=BASE_TOTAL+live,tracker=monthly+ann;
-  $("stats").innerHTML=[["মাসিক জমা মোট",monthly],["বার্ষিক কিস্তি মোট",ann],["মোট সংগ্রহ",tracker],["ফান্ড ব্যালেন্স (লাভসহ)",tracker+PROFIT],["জরিমানা মোট (আলাদা)",pen]]
+  $("stats").innerHTML=[["২০২৬ মাসিক জমা মোট",monthly],["২০২৬ বার্ষিক কিস্তি মোট",ann],["২০২৬ মোট সংগ্রহ",tracker],["ফান্ড ব্যালেন্স ২০২৬ (লাভসহ)",tracker+PROFIT],["২০২৬ জরিমানা (আলাদা)",pen],["২০২৭ মাসিক জমা মোট",live27],["২০২৭ বার্ষিক কিস্তি মোট",ann27],["২০২৭ মোট সংগ্রহ",live27+ann27],["২০২৭ জরিমানা (আলাদা)",pen27]]
     .map(x=>'<div class="stat">'+x[0]+"<b>"+tk(x[1])+"</b></div>").join("");
   $("memberGrid").innerHTML=MEMBERS.map(m=>{
     const mo=(BASE[m[0]]||0)+(per[m[0]]||0),an=perA[m[0]]||0;
@@ -158,9 +160,9 @@ function render(d){
     '<button class="del" style="background:#1565c0;margin-top:8px" onclick="pickProject(\''+v.id+'\')">💰 আয় যোগ করুন</button>'+
     (closed?"":' <button class="del" style="background:#6a1b9a;margin-top:8px" onclick="closeInvestment(\''+v.id+'\')">🔒 প্রজেক্ট ক্লোজ করুন</button>')+
     '</div>';}).join("")||"এখনো কোনো Investment নেই";
-  $("annList").innerHTML=(d.annual||[]).map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • ৳"+p.amount+"<br>"+p.date+'</span><button class="del" onclick="del(\'deleteAnnual\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";}
+  $("annList").innerHTML=(d.annual||[]).map(p=>'<div class="row"><span>'+(NAME[p.member]||p.member)+" • ৳"+p.amount+" • বছর "+(p.year||String(p.date||"").slice(0,4))+"<br>"+p.date+'</span><button class="del" onclick="del(\'deleteAnnual\',\''+p.id+'\')">মুছুন</button></div>').join("")||"নেই";}
 async function addPayment(){try{const d=await api({action:"addPayment",member:$("pMember").value,month:$("pMonth").value,amount:+$("pAmount").value,penalty:+$("pPenalty").value||0,date:$("pDate").value,method:$("pMethod").value,remark:$("pRemark").value});render(d);$("pPenalty").value=0;msg("✅ জমা save হয়েছে, website update হয়ে গেছে।");}catch(e){msg("❌ "+e.message);}}
-async function addAnnual(){try{const d=await api({action:"addAnnual",member:$("aMember").value,amount:+$("aAmount").value,date:$("aDate").value});render(d);msg("✅ বার্ষিক কিস্তি save হয়েছে।");}catch(e){msg("❌ "+e.message);}}
+async function addAnnual(){try{const d=await api({action:"addAnnual",member:$("aMember").value,year:+$("aYear").value,amount:+$("aAmount").value,date:$("aDate").value});render(d);msg("✅ বার্ষিক কিস্তি save হয়েছে।");}catch(e){msg("❌ "+e.message);}}
 
 function resetInvForm(){EDIT_INV_ID="";["iSector","iDesc","iAmount","iHolder","iReturn","iProfit","iNote","iClosed"].forEach(id=>$(id).value="");$("iDate").value=today;$("iStatus").value="চলমান";$("iSubmit").textContent="Investment submit করুন";$("iCancel").classList.add("hidden");}
 function editInvestment(id){const v=INVESTMENTS.find(x=>x.id===id);if(!v)return;EDIT_INV_ID=id;

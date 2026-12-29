@@ -366,7 +366,13 @@
       }
       footer .small{color:#b9c6de; font-size:.95rem; margin:4px 0}
       footer .fsg-line{font-family:"Baloo Da 2",cursive; font-weight:800; letter-spacing:.18em; color:var(--gold-2)}
-    </style>
+    
+      .yearbar{display:flex;gap:10px;justify-content:center;align-items:center;padding:18px 16px 4px;flex-wrap:wrap}
+      .yearbar .ylabel{font-weight:800}
+      .year-btn{border:2px solid var(--gold-dark,#c8891b);background:transparent;color:inherit;border-radius:999px;padding:10px 28px;font-size:1.1rem;font-weight:800;cursor:pointer;font-family:inherit}
+      .year-btn.on{background:var(--gold,#ffbd59);color:#012058}
+      #year2027{display:block}
+</style>
   <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#012058"></head>
   <body>
 
@@ -407,7 +413,9 @@
 
     <nav class="nav" aria-label="পেজের অংশসমূহ">
       <div class="wrap">
-        <a href="#summary">সারসংক্ষেপ</a>
+        <a href="#combined">সর্বমোট হিসাব</a>
+        <a href="#summary">২০২৬</a>
+        <a href="#year2027">২০২৭</a>
         <a href="#search">খুঁজুন</a>
         <a href="#months">মাসের হিসাব</a>
         <a href="#members">সদস্যবৃন্দ</a>
@@ -417,6 +425,36 @@
         <a href="#poster">পোস্টার</a>
       </div>
     </nav>
+
+
+
+    <!-- সর্বমোট: ২০২৬ + ২০২৭ একসাথে -->
+    <section id="combined">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="no">সর্বমোট</span>
+          <div>
+            <h2 class="sec-title">সর্বমোট হিসাব <span class="accent">২০২৬ + ২০২৭</span></h2>
+            <p class="sec-sub">দুই বছরের পুরো হিসাব একসাথে উপরে। এর নিচে ২০২৬-এর আলাদা হিসাব, তারপর ২০২৭-এর আলাদা হিসাব দেওয়া আছে।</p>
+            <p class="sec-sub" id="reportDateLineAll" style="font-weight:700"></p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">মাসিক জমা (২০২৬ + ২০২৭)</div><div class="v" id="statMonthlyAll">৭,০০,০০০</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k">বার্ষিক কিস্তি (২০২৬ + ২০২৭)</div><div class="v" id="statAnnualAll">৫,৫০,০০০</div><div class="u">টাকা</div></div>
+          <div class="stat navy"><div class="k">সর্বমোট সংগ্রহ (২০২৬ + ২০২৭)</div><div class="v" id="statTrackerAll">১২,৫০,০০০</div><div class="u">টাকা</div></div>
+          <div class="stat green"><div class="k">ফান্ডের সর্বমোট ব্যালেন্স (লাভসহ)</div><div class="v" id="statBalanceAll">১২,৬৩,৭৬৯.৯৯</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k">জরিমানা (আলাদা, মূল হিসাবের বাইরে)</div><div class="v" id="statPenaltyAll">০</div><div class="u">টাকা</div></div>
+        </div>
+        <p class="note-line" id="combinedBreakdown" style="text-align:center;font-weight:700"></p>
+      </div>
+    </section>
+
+    <div class="yearbar" role="tablist" aria-label="বছর বেছে নিন">
+      <span class="ylabel">নিচে আলাদা হিসাব:</span>
+      <button type="button" class="year-btn on" id="yearBtn2026" onclick="showYear(2026)">২০২৬</button>
+      <button type="button" class="year-btn" id="yearBtn2027" onclick="showYear(2027)">২০২৭</button>
+    </div>
 
     <!-- সারসংক্ষেপ -->
     <section id="summary">
@@ -440,6 +478,39 @@
           <p><b>নিয়ম:</b> প্রতি মাসে প্রতি সদস্য ৫,০০০ টাকা জমা দেন। শিটে কোনো মাসে তারিখ না থাকা মানেই সেই মাসের টাকা দেওয়া হয়নি।</p>
           <p><b>দায়িত্ব:</b> সব জমা গ্রহণ করেছেন <b>আদিল হোসাইন</b>। প্রতিটি মাসের হিসাব অনুমোদন করেছেন <b>হাবিবুর রহমান ও আতিকুর রহমান</b>।</p>
         </div>
+      </div>
+    </section>
+
+    <!-- ২০২৭ সালের আলাদা হিসাব -->
+    <section id="year2027">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="no">২৭</span>
+          <div>
+            <h2 class="sec-title">২০২৭ সালের <span class="accent">মোট হিসাব</span></h2>
+            <p class="sec-sub">জানুয়ারি – ডিসেম্বর ২০২৭ • মাসিক জমা প্রতি সদস্য ৫,০০০ টাকা • বার্ষিক কিস্তি ৫০,০০০ টাকা • ২০২৬-এর হিসাব থেকে সম্পূর্ণ আলাদা</p>
+            <p class="sec-sub" id="reportDateLine27" style="font-weight:700"></p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">মাসিক জমা ২০২৭</div><div class="v" id="statMonthly27">০</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k" id="statAnnualK27">বার্ষিক কিস্তি ২০২৭ (০ সদস্য)</div><div class="v" id="statAnnual27">০</div><div class="u" id="statAnnualU27">টাকা — এখনো কেউ দেননি</div></div>
+          <div class="stat navy"><div class="k">মোট সংগ্রহ ২০২৭</div><div class="v" id="statTracker27">০</div><div class="u">টাকা</div></div>
+          <div class="stat"><div class="k">জরিমানা ২০২৭ (আলাদা)</div><div class="v" id="statPenalty27">০</div><div class="u">টাকা</div></div>
+        </div>
+        <div class="chips" id="monthChips27" style="margin:18px 0"><span class="chips-label">মাস বেছে নিন:</span></div>
+        <div class="panel" id="monthPanel27"></div>
+        <h3 style="margin:26px 0 10px">সদস্য অনুযায়ী ২০২৭-এর মোট</h3>
+        <div class="panel"><table>
+          <thead><tr><th>সদস্য</th><th class="num">মাসিক জমা (টাকা)</th><th class="num">বার্ষিক কিস্তি (টাকা)</th><th class="num">সর্বমোট (টাকা)</th></tr></thead>
+          <tbody id="memberBody27"></tbody>
+        </table></div>
+        <h3 style="margin:26px 0 10px">বার্ষিক কিস্তি ২০২৭ — কে কবে দিলেন</h3>
+        <div class="panel"><table>
+          <thead><tr><th>তারিখ</th><th>সদস্য</th><th class="num">পরিমাণ (টাকা)</th><th>অবস্থা</th></tr></thead>
+          <tbody id="annualBody27"></tbody>
+        </table>
+        <p class="note-line" id="annualNote27">মোট বার্ষিক কিস্তি সংগ্রহ ২০২৭: <b>০ টাকা</b> (০ জন)।</p></div>
       </div>
     </section>
 
@@ -1742,6 +1813,141 @@
         noticeEditor.classList.remove("open");
       });
     
+
+      /* ---------- বছর বাছাই: ২০২৬ / ২০২৭ আলাদা হিসাব ---------- */
+      var CURRENT_YEAR = 2026;
+      var YEAR27_DATA = {payments:[], annual:[]};
+      var month27 = 0;
+      /* সর্বমোট (২০২৬ + ২০২৭): live data এলে দুই বছর থেকেই update হয় */
+      var TOT26 = {monthly:700000, annual:550000, penalty:0, profit:13769.99};
+      var TOT27 = {monthly:0, annual:0, penalty:0};
+      function updateCombined(){
+        var mAll = TOT26.monthly + TOT27.monthly;
+        var aAll = TOT26.annual + TOT27.annual;
+        var tAll = mAll + aAll;
+        var balAll = tAll + TOT26.profit;
+        var penAll = TOT26.penalty + TOT27.penalty;
+        document.getElementById("reportDateLineAll").textContent = "রিপোর্টের তারিখ: " + reportDateStr();
+        document.getElementById("statMonthlyAll").textContent = fmt(mAll);
+        document.getElementById("statAnnualAll").textContent = fmt(aAll);
+        document.getElementById("statTrackerAll").textContent = fmt(tAll);
+        document.getElementById("statBalanceAll").textContent = fmtDec(balAll.toFixed(2));
+        document.getElementById("statPenaltyAll").textContent = fmt(penAll);
+        document.getElementById("combinedBreakdown").textContent =
+          "২০২৬ মোট সংগ্রহ " + fmt(TOT26.monthly + TOT26.annual) + " টাকা + ২০২৭ মোট সংগ্রহ " +
+          fmt(TOT27.monthly + TOT27.annual) + " টাকা = সর্বমোট " + fmt(tAll) +
+          " টাকা • লাভ " + fmtDec(TOT26.profit.toFixed(2)) + " টাকাসহ ব্যালেন্স " + fmtDec(balAll.toFixed(2)) + " টাকা।";
+      }
+      if (/[?&]year=2027/.test(location.search)) setTimeout(function(){ showYear(2027); }, 50);
+      function showYear(y){
+        CURRENT_YEAR = y;
+        document.getElementById("yearBtn2026").classList.toggle("on", y === 2026);
+        document.getElementById("yearBtn2027").classList.toggle("on", y === 2027);
+        if (y === 2027) render2027();
+        var target = document.getElementById(y === 2027 ? "year2027" : "summary");
+        if (target) target.scrollIntoView({behavior:"smooth", block:"start"});
+      }
+      function annualYearOf(a){
+        var y = parseInt(a.year, 10);
+        if (y === 2026 || y === 2027) return y;
+        var m = String(a.date || "").match(/^(\d{4})/);
+        return m ? parseInt(m[1],10) : 2026;
+      }
+      function render2027(){
+        var pays = YEAR27_DATA.payments.filter(function(p){ return String(p.month||"").indexOf("2027-") === 0 && MEMBER_BY_ID[p.member]; });
+        var anns = YEAR27_DATA.annual.filter(function(a){ return annualYearOf(a) === 2027 && MEMBER_BY_ID[a.member]; })
+          .sort(function(a,b){ return String(a.date) < String(b.date) ? -1 : 1; });
+        var monthlyTotal = 0, penaltyTotal = 0, perMember = {}, perAnnual = {}, byMonth = {};
+        pays.forEach(function(p){
+          var amt = Number(p.amount) || 0, pen = Number(p.penalty) || 0;
+          monthlyTotal += amt; penaltyTotal += pen;
+          perMember[p.member] = (perMember[p.member] || 0) + amt;
+          if (!byMonth[p.month]) byMonth[p.month] = {total:0, penaltyTotal:0, paid:{}};
+          byMonth[p.month].total += amt; byMonth[p.month].penaltyTotal += pen;
+          var rec = byMonth[p.month].paid[p.member];
+          var dparts = String(p.date||"").split("-");
+          var dstr = dparts.length === 3 ? bnNum(parseInt(dparts[2],10)) + " " + MONTH_BN[parseInt(dparts[1],10)-1] + " ২০২৭" : String(p.date||"—");
+          if (rec){ rec.amt += amt; rec.pen = (rec.pen||0) + pen; rec.d = dstr; }
+          else byMonth[p.month].paid[p.member] = {d:dstr, m:p.method || "Cash", r:"OT", amt:amt, pen:pen};
+        });
+        var annualTotal = 0;
+        anns.forEach(function(a){ var amt = Number(a.amount)||0; annualTotal += amt; perAnnual[a.member] = (perAnnual[a.member]||0) + amt; });
+        var paidAnnualIds = NOV12.filter(function(id){ return perAnnual[id]; });
+        var unpaidAnnual = NOV12.filter(function(id){ return !perAnnual[id]; }).map(function(id){ return MEMBER_BY_ID[id].bn; });
+        document.getElementById("reportDateLine27").textContent = "রিপোর্টের তারিখ: " + reportDateStr();
+        document.getElementById("statMonthly27").textContent = fmt(monthlyTotal);
+        document.getElementById("statAnnual27").textContent = fmt(annualTotal);
+        document.getElementById("statAnnualK27").textContent = "বার্ষিক কিস্তি ২০২৭ (" + bnNum(paidAnnualIds.length) + " সদস্য)";
+        document.getElementById("statAnnualU27").textContent = unpaidAnnual.length ? "টাকা — বাকি: " + unpaidAnnual.join(", ") : "টাকা — সবার বার্ষিক কিস্তি সম্পূর্ণ";
+        document.getElementById("statTracker27").textContent = fmt(monthlyTotal + annualTotal);
+        document.getElementById("statPenalty27").textContent = fmt(penaltyTotal);
+        TOT27 = {monthly:monthlyTotal, annual:annualTotal, penalty:penaltyTotal};
+        updateCombined();
+        /* মাসের বাটন */
+        var chips = document.getElementById("monthChips27");
+        chips.innerHTML = '<span class="chips-label">মাস বেছে নিন:</span>' + MONTH_BN.map(function(name, mi){
+          return '<button type="button" class="chip-btn' + (mi === month27 ? " on" : "") + '" onclick="showMonth27(' + mi + ')">' + name + ' ২০২৭</button>';
+        }).join("");
+        showMonth27(month27, byMonth);
+        /* সদস্য অনুযায়ী মোট */
+        document.getElementById("memberBody27").innerHTML = NOV12.map(function(id){
+          var mo = perMember[id] || 0, an = perAnnual[id] || 0;
+          return '<tr><td><span class="nm">' + MEMBER_BY_ID[id].bn + '</span></td><td class="num" data-l="মাসিক জমা">' + fmt(mo) +
+            '</td><td class="num" data-l="বার্ষিক কিস্তি">' + fmt(an) + '</td><td class="num" data-l="সর্বমোট"><b>' + fmt(mo + an) + '</b></td></tr>';
+        }).join("");
+        /* বার্ষিক তালিকা */
+        var ahtml = anns.map(function(a){
+          var dp = String(a.date||"").split("-");
+          var dstr = dp.length === 3 ? bnNum(parseInt(dp[2],10)) + " " + MONTH_BN[parseInt(dp[1],10)-1] + " " + bnNum(dp[0]) : String(a.date||"—");
+          return '<tr><td data-l="তারিখ">' + dstr + '</td><td data-l="সদস্য">' + MEMBER_BY_ID[a.member].bn +
+            '</td><td class="num" data-l="পরিমাণ">' + fmt(Number(a.amount)||0) +
+            '</td><td data-l="অবস্থা"><span class="tagchip ot">পরিশোধিত</span></td></tr>';
+        }).join("");
+        NOV12.filter(function(id){ return !perAnnual[id]; }).forEach(function(id){
+          ahtml += '<tr class="unpaid"><td data-l="তারিখ">—</td><td data-l="সদস্য"><span class="nm">' + MEMBER_BY_ID[id].bn +
+            '</span></td><td class="num" data-l="পরিমাণ">—</td><td data-l="অবস্থা"><span class="tagchip unpaid">এখনো বাকি</span></td></tr>';
+        });
+        document.getElementById("annualBody27").innerHTML = ahtml;
+        document.getElementById("annualNote27").innerHTML =
+          "মোট বার্ষিক কিস্তি সংগ্রহ ২০২৭: <b>" + fmt(annualTotal) + " টাকা</b> (" + bnNum(paidAnnualIds.length) + " জন)।";
+      }
+      function showMonth27(mi, byMonth){
+        month27 = mi;
+        if (!byMonth){
+          byMonth = {};
+          YEAR27_DATA.payments.forEach(function(p){
+            if (String(p.month||"").indexOf("2027-") !== 0 || !MEMBER_BY_ID[p.member]) return;
+            if (!byMonth[p.month]) byMonth[p.month] = {total:0, penaltyTotal:0, paid:{}};
+            var amt = Number(p.amount)||0, pen = Number(p.penalty)||0;
+            byMonth[p.month].total += amt; byMonth[p.month].penaltyTotal += pen;
+            var dp = String(p.date||"").split("-");
+            var dstr = dp.length === 3 ? bnNum(parseInt(dp[2],10)) + " " + MONTH_BN[parseInt(dp[1],10)-1] + " ২০২৭" : String(p.date||"—");
+            var rec = byMonth[p.month].paid[p.member];
+            if (rec){ rec.amt += amt; rec.pen = (rec.pen||0)+pen; rec.d = dstr; }
+            else byMonth[p.month].paid[p.member] = {d:dstr, m:p.method||"Cash", r:"OT", amt:amt, pen:pen};
+          });
+          document.querySelectorAll("#monthChips27 .chip-btn").forEach(function(c, i){ c.classList.toggle("on", i === mi); });
+        }
+        var key = "2027-" + ("0" + (mi + 1)).slice(-2);
+        var data = byMonth[key] || {total:0, penaltyTotal:0, paid:{}};
+        var paidIds = NOV12.filter(function(id){ return data.paid[id]; });
+        var unpaid = NOV12.filter(function(id){ return !data.paid[id]; }).map(function(id){ return MEMBER_BY_ID[id].bn; });
+        var html = "<h3>" + MONTH_BN[mi] + " ২০২৭ — সবার জমার বিবরণ</h3>";
+        html += '<p class="total-line">এই মাসে মোট সংগ্রহ: ' + fmt(data.total) + " টাকা • জমা দিয়েছেন: " + bnNum(paidIds.length) + " জন" +
+          (unpaid.length ? " • বাকি: " + unpaid.join(", ") : " • সবার জমা সম্পূর্ণ") +
+          " • জরিমানা মোট: " + fmt(data.penaltyTotal || 0) + " টাকা (আলাদা)</p>";
+        html += '<table><thead><tr><th>সদস্য</th><th>জমার তারিখ</th><th class="num">পরিমাণ (টাকা)</th><th class="num">জরিমানা (টাকা)</th><th>মাধ্যম</th><th>মন্তব্য</th></tr></thead><tbody>';
+        NOV12.forEach(function(id){
+          var rec = data.paid[id] || {r:"UNPAID"};
+          html += '<tr' + (rec.r === "UNPAID" ? ' class="unpaid"' : "") + '><td><span class="nm">' + MEMBER_BY_ID[id].bn + "</span></td>" + recCells(rec, mi) + "</tr>";
+        });
+        html += "</tbody></table>";
+        document.getElementById("monthPanel27").innerHTML = html;
+      }
+
+      render2027();
+      updateCombined();
+
       /* ---------- Live data (admin panel থেকে submit হলে সবকিছু নিজে update) ---------- */
       var FSG_API_URL = "https://script.google.com/macros/s/AKfycbzSRf1YH2NEdsXFHP4cKbIbSepf3a66i4jC6nFRbTQA6yqp38RfeD21pUUCcX_NXrqxKg/exec";
       (function(){
@@ -1778,6 +1984,8 @@
           d.payments.forEach(function(p){ p.month = normMonth(p.month); p.date = normDate(p.date); });
           d.annual.forEach(function(a){ a.date = normDate(a.date); });
           LIVE_LOADED = true;
+          YEAR27_DATA = {payments:d.payments, annual:d.annual};
+          render2027();
           if (d.notice) document.getElementById("noticeText").textContent = d.notice;
 
           /* --- মাসিক জমা: ডিসেম্বর ২০২৬ + তার পরের সব মাস --- */
@@ -1786,7 +1994,7 @@
           var extraByKeyMember = {};
           d.payments.forEach(function(p){
             var key = String(p.month || "");
-            if (!MEMBER_BY_ID[p.member] || !/^\d{4}-\d{2}$/.test(key) || key < "2026-12") return;
+            if (!MEMBER_BY_ID[p.member] || !/^\d{4}-\d{2}$/.test(key) || key < "2026-12" || key > "2026-12") return;
             var amt = Number(p.amount) || 0;
             liveMonthly += amt;
             perMember[p.member] = (perMember[p.member] || 0) + amt;
@@ -1825,7 +2033,7 @@
 
           /* --- বার্ষিক কিস্তি --- */
           var annualTotal = 0, annualPer = {}, annualDate = {};
-          var annualRows = d.annual.filter(function(a){ return MEMBER_BY_ID[a.member]; })
+          var annualRows = d.annual.filter(function(a){ return MEMBER_BY_ID[a.member] && annualYearOf(a) === 2026; })
             .sort(function(a,b){ return String(a.date) < String(b.date) ? -1 : 1; });
           annualRows.forEach(function(a){
             annualTotal += Number(a.amount) || 0;
@@ -1870,6 +2078,8 @@
             "টাকা — বাকি: " + unpaidAnnual.join(", ") : "টাকা — সবার বার্ষিক কিস্তি সম্পূর্ণ";
           document.getElementById("statTracker").textContent = fmt(tracker);
           document.getElementById("statBalance").textContent = fmtDec(balance.toFixed(2));
+          TOT26 = {monthly:monthlyTotal, annual:annualTotal, penalty:totalPenalty, profit:PROFIT};
+          updateCombined();
 
           /* --- বার্ষিক কিস্তির তালিকা --- */
           var firstDate = annualRows.length ? String(annualRows[0].date) : "";

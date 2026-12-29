@@ -32,7 +32,7 @@ function sheet_(name,headers){var ss=ss_(),sh=ss.getSheetByName(name);
  return sh;}
 function ensure_(){
  sheet_("Payments",["id","member","month","amount","date","method","remark","penalty"]);
- sheet_("Annual",["id","member","amount","date"]);
+ sheet_("Annual",["id","member","amount","date","year"]);
  sheet_("Notices",["id","text","updated"]);
  sheet_("Settings",["key","value"]);
  sheet_("Investments",["id","date","sector","description","amount","holder","returnDate","expectedProfit","status","note","closedDate"]);
@@ -59,7 +59,7 @@ function rows_(name){var sh=sheet_(name,[]),vals=sh.getDataRange().getValues(),o
  for(var i=1;i<vals.length;i++){var o={_row:i+1};vals[0].forEach(function(h,j){o[h]=vals[i][j];});out.push(o);}return out;}
 function data_(){ensure_();
  var payments=rows_("Payments").map(function(r){return{id:String(r.id),member:String(r.member),month:fmtMonth_(r.month),amount:Number(r.amount)||0,date:fmtDate_(r.date),method:String(r.method||""),remark:String(r.remark||""),penalty:Number(r.penalty)||0};});
- var annual=rows_("Annual").map(function(r){return{id:String(r.id),member:String(r.member),amount:Number(r.amount)||0,date:fmtDate_(r.date)};});
+ var annual=rows_("Annual").map(function(r){var d=fmtDate_(r.date);var y=Number(r.year);if(y!==2026&&y!==2027)y=Number(String(d).slice(0,4))||2026;return{id:String(r.id),member:String(r.member),amount:Number(r.amount)||0,date:d,year:y};});
  var notices=rows_("Notices");var notice=notices.length?String(notices[notices.length-1].text||""):"";
  var income=rows_("InvestmentIncome").map(function(r){return{id:String(r.id),investmentId:String(r.investmentId),date:fmtDate_(r.date),amount:Number(r.amount)||0,type:String(r.type||"লাভ"),note:String(r.note||"")};});
  var investments=rows_("Investments").map(function(r){
@@ -103,7 +103,10 @@ function doPost(e){try{ensure_();var b=JSON.parse(e.postData.contents||"{}");
   if(b.action==="addAnnual"){
    if(MEMBERS.indexOf(b.member)<0)return json_({ok:false,message:"সদস্য ঠিক নয়"});
    var a2=Number(b.amount)||50000;if(!b.date)return json_({ok:false,message:"তারিখ দিন"});
-   appendTextRow_(sheet_("Annual",[]),[Utilities.getUuid(),b.member,a2,b.date],[4]);return json_(data_());}
+   var yr=Number(b.year);if(yr!==2026&&yr!==2027)yr=Number(String(b.date).slice(0,4))||2026;
+   var dupA=rows_("Annual").some(function(r){var ry=Number(r.year);if(ry!==2026&&ry!==2027)ry=Number(String(fmtDate_(r.date)).slice(0,4))||2026;return String(r.member)===b.member&&ry===yr;});
+   if(dupA)return json_({ok:false,message:"এই সদস্যের "+yr+" সালের বার্ষিক কিস্তি আগেই আছে"});
+   appendTextRow_(sheet_("Annual",[]),[Utilities.getUuid(),b.member,a2,b.date,yr],[4]);return json_(data_());}
   if(b.action==="addInvestment"||b.action==="updateInvestment"){
    var invAmt=Number(b.amount);if(!(invAmt>0))return json_({ok:false,message:"বিনিয়োগের টাকার পরিমাণ ঠিক নয়"});
    if(!b.date)return json_({ok:false,message:"বিনিয়োগের তারিখ দিন"});
